@@ -57,7 +57,7 @@ class BcsvPatch
                 var hash = current.key_hash ?? BCSV.StringToHash_JGadget(current.key);
                 if (!bcsv.ContainsField(hash))
                 {
-                    Console.WriteLine("excuse me what the fuck");
+                    Console.WriteLine($"excuse me what the fuck {current.key}");
                     return;
                 }
                 var field = bcsv[hash];
