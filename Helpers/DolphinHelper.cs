@@ -81,7 +81,7 @@ class DolphinHelper
     ];
     public static readonly string[] CommonDolphinPaths_Flatpak = [
         "/var/lib/flatpak/app/org.DolphinEmu.dolphin-emu/current/active/files/bin/",
-        "~/.local/share/flatpak/app/org.DolphinEmu.dolphin-emu/current/active/files/bin/"
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local/share/flatpak/app/org.DolphinEmu.dolphin-emu/current/active/files/bin/")
     ];
 
     public static string? GetSMG2RegionPretty ()
@@ -111,6 +111,8 @@ class DolphinHelper
 
     public static void Init ()
     {
+        Console.WriteLine(CommonDolphinPaths_Flatpak[1]);
+
         isFlatpak = Config.data!.IsFlatpak ?? false;
         InitDolphinToolPath();
         InitDolphinPath();
@@ -194,7 +196,7 @@ class DolphinHelper
         List<string> command = [.. ExtractCommand, "-i", isoPath, "-o", outputPath];
         if (IsFlatpak)
         {
-            using Process dolphinTool = Process.Start("flatpak", ["run", "--command=dolphin-tool", "--file-forwarding", "org.DolphinEmu.dolphin-emu", "@@", OutputPath, "@@", .. command]);
+            using Process dolphinTool = Process.Start("flatpak", ["run", "--command=dolphin-tool", "--file-forwarding", "org.DolphinEmu.dolphin-emu", .. command, "@@", OutputPath, "@@"]);
             dolphinTool.WaitForExit();
             return dolphinTool.ExitCode != 0;
         }
