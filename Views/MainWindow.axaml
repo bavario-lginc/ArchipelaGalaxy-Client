@@ -97,7 +97,7 @@
                     Text="Not connected" />
             </StackPanel>
                 <TextBlock 
-                    Text="2. Enter Port and Slot Name"
+                    Text="2. Enter Port, Slot Name and Password"
                     Foreground="#adadad"
                     FontSize="20.0"
                     Margin="5 30 0 10"/>
@@ -109,6 +109,10 @@
                     />
                 <TextBox 
                     PlaceholderText="&lt;Slot Name&gt;"
+                    FontSize="15"
+                    />
+                <TextBox 
+                    PlaceholderText="&lt;Password&gt;"
                     FontSize="15"
                     />
                 <StackPanel
