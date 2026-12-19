@@ -6,6 +6,7 @@ bin/
 dbg/
 obj/
 Output/
+Patch/
 
 *.o
 *.map

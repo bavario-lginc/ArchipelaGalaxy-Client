@@ -65,7 +65,7 @@ class GameClient
                 foreach (((byte world, byte block), int num) in starBlocks)
                 {
                     msg.WriteByte(world);
-                    msg.WriteByte(block);
+                    msg.WriteByte((byte)(block - 1));
                     msg.WriteUInt16(0); // This is padding data to alig
                     msg.WriteInt32(num);
                 }
