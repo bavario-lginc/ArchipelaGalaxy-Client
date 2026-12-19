@@ -1,27 +1,42 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using ArchipelaGalaxy.Helpers;
 
 namespace Archipelago;
 class Patch
 {
-    public static Patch sInstance;
-    public string APWorldVersion;
+    public static Patch Load (string jsonString)
+    {
+        var options = new JsonSerializerOptions
+        {
+            IncludeFields = true,
+            Converters = { new JsonStringEnumConverter() }
+        };
+        return sInstance = JsonSerializer.Deserialize<Patch>(jsonString, options)!;
+    }
+
+    public static Patch? sInstance;
+    /*public string APWorldVersion = "";
     public long Seed;
     public int Slot;
-    public string Name;
-    public Config Options;
+    public string Name = "";*/
+    public Config? Options;
     // Locations
     
-    public Dictionary<string, string> Galaxies;
-    public SortedDictionary<int, int> GalaxiesToGame ()
+    public Dictionary<string, string>? Galaxies;
+    public SortedDictionary<int, int>? GalaxiesToGame ()
     {
+        if (Galaxies is null) 
+            return null;
+
         SortedDictionary<int, int> result = [];
         foreach ((string slot, string galaxy) in Galaxies)
         {
-            var match = Regex.Match("World 1 Slot 6 Galaxy", @"World (\d) Slot (\d) Galaxy");
+            var match = Regex.Match(slot, @"World (\d) Slot (\d) Galaxy");
             if (!match.Success)
             {
                 Console.WriteLine($"Warning: Matching failure for Galaxy Shuffle slot \"{slot}\"");
@@ -34,13 +49,17 @@ class Patch
         return result;
     }
     
-    public Dictionary<string, Dictionary<string, int>> StarBlockCounts;
-    public Dictionary<(byte, byte), int> StarBlockCountsToGame ()
+    [JsonPropertyName("Star Block Counts")]
+    public Dictionary<string, Dictionary<string, int>>? StarBlockCounts;
+    public Dictionary<(byte, byte), int>? StarBlockCountsToGame ()
     {
+        if (StarBlockCounts is null) 
+            return null;
+
         Dictionary<(byte, byte), int> result = [];
         foreach ((string world, var blocks) in StarBlockCounts)
         {
-            var worldMatch = Regex.Match(world, @"World (/d)");
+            var worldMatch = Regex.Match(world, @"World (\d)");
             if (!worldMatch.Success)
             {
                 Console.WriteLine($"Warning: Matching failure for Star Block World entry \"{world}\"");
@@ -49,7 +68,7 @@ class Patch
             int worldId = int.Parse(worldMatch.Groups[1].Value);
             foreach ((string block, int count) in blocks)
             {
-                var blockMatch = Regex.Match(block, @"Block (/d)");
+                var blockMatch = Regex.Match(block, @"Block (\d)");
                 if (!blockMatch.Success)
                 {
                     Console.WriteLine($"Warning: Matching failure for Star Block Block entry \"{block}\"");
@@ -62,27 +81,31 @@ class Patch
         return result;
     }
 
-    public Dictionary<string, string> MusicMap;
-    public Dictionary<uint, uint> MusicMapToGame ()
+    [JsonPropertyName("Music Map")]
+    public Dictionary<string, uint>? MusicMap;
+    public Dictionary<uint, uint>? MusicMapToGame ()
     {
+        if (MusicMap is null)
+            return null;
+
         Dictionary<uint, uint> result = [];
-        foreach ((string from, string to) in MusicMap)
+        foreach ((string from, uint to) in MusicMap)
         {
-            uint toId;
+            uint fromId;
             if (from.StartsWith("0x"))
             {
-                toId = uint.Parse(from[2..]);
+                fromId = uint.Parse(from[2..]);
             }
             else if (from.StartsWith("0b"))
             {
-                toId = uint.Parse(from[2..]);
+                fromId = uint.Parse(from[2..]);
             }
             else
             {
                 // Assume decimal
-                toId = uint.Parse(from);
+                fromId = uint.Parse(from);
             }
-            result.Add(uint.Parse(from), toId);
+            result.Add(fromId, to);
         }
         return result;
     }

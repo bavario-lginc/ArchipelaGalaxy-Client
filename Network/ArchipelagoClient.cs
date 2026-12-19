@@ -69,7 +69,7 @@ class ArchipelagoClient
 
         login = (LoginSuccessful)result;
 
-        if (patch!.Options.death_link)
+        if (patch!.Options!.death_link)
         {
             deathLink = session.CreateDeathLinkService();
             deathLink.EnableDeathLink();

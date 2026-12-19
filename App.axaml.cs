@@ -88,6 +88,7 @@ public partial class App : Application {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) {
             Config.Init();
             DolphinHelper.Init();
+            _ = new GameClient(1234, 1);
             if (!Builder.IsGeneratedMod())
             {
                 if (DolphinHelper.DolphinToolPath is null)

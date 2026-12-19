@@ -1,4 +1,5 @@
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -33,7 +34,7 @@ class GameClient
         public Sender (GameClient gameClient, int port)
         {
             this.gameClient = gameClient;
-            this.sender = new TcpClient(Network.GetLocalIP().ToString(), port);
+            this.sender = new TcpClient(new IPEndPoint(IPAddress.Any, port));
         }
 
         private void SendData (byte[] data)
@@ -59,12 +60,13 @@ class GameClient
             {
                 using MemoryStream msg = new();
                 msg.WriteUInt32((uint)PacketType.Init_StarBlock);
-                Dictionary<(byte, byte), int> starBlocks = Archipelago.Patch.sInstance!.StarBlockCountsToGame();
-                msg.WriteInt32(starBlocks.Count * 6);
+                Dictionary<(byte, byte), int> starBlocks = Archipelago.Patch.sInstance.StarBlockCountsToGame();
+                msg.WriteInt32(starBlocks.Count * 8);
                 foreach (((byte world, byte block), int num) in starBlocks)
                 {
                     msg.WriteByte(world);
                     msg.WriteByte(block);
+                    msg.WriteUInt16(0); // This is padding data to alig
                     msg.WriteInt32(num);
                 }
                 SendData(msg.ToArray());
@@ -75,7 +77,7 @@ class GameClient
             {
                 using MemoryStream msg = new();
                 msg.WriteUInt32((uint)PacketType.Init_MusicRando);
-                Dictionary<uint, uint> musics = Archipelago.Patch.sInstance!.MusicMapToGame();
+                Dictionary<uint, uint> musics = Archipelago.Patch.sInstance!.MusicMapToGame()!;
                 msg.WriteInt32(musics.Count * 8);
                 foreach ((uint curFrom, uint curTo) in musics)
                 {
@@ -91,7 +93,7 @@ class GameClient
             {
                 using MemoryStream msg = new();
                 msg.WriteUInt32((uint)PacketType.Init_GalaxyShuffle);
-                SortedDictionary<int, int> galaxies = Archipelago.Patch.sInstance!.GalaxiesToGame();
+                SortedDictionary<int, int> galaxies = Archipelago.Patch.sInstance!.GalaxiesToGame()!;
                 msg.WriteInt32(galaxies.Count * 4);
                 foreach ((int curFrom, int curTo) in galaxies)
                 {
@@ -129,9 +131,14 @@ class GameClient
         }
         
     }
-    public class Receiver(GameClient gameClient)
+    public class Receiver
     {
-        public GameClient gameClient = gameClient;
+        public Receiver (GameClient gameClient, int port)
+        {
+            this.gameClient = gameClient;
+            listener = new(this, port);
+        }
+        public GameClient gameClient;
         public enum PacketType
         {
             InitVersion,
@@ -139,7 +146,7 @@ class GameClient
             GotLocation,
             SendDeath
         };
-        private class ListenerThread
+        public class ListenerThread
         {
             public GameClient.Receiver receiver;
             public TcpListener server;
@@ -149,6 +156,7 @@ class GameClient
                 this.receiver = receiver;
                 server = new TcpListener(Network.GetLocalIP(), port);
                 listenerThread = new Thread(new ThreadStart(() => Run()));
+                Start();
             }
             public bool Start ()
             {
@@ -172,47 +180,59 @@ class GameClient
             }
             public void Run ()
             {
+                using TcpClient client = server.AcceptTcpClient();
                 while (true)
                 {
-                    using TcpClient client = server.AcceptTcpClient();
                     var strm = client.GetStream();
-                    PacketType packetType = (PacketType)strm.ReadUInt32();
-                    uint size = strm.ReadUInt32();
-                    byte[] packet = new byte[size];
-                    strm.ReadExactly(packet, 0, (int)size);
+                    byte[] packetType = new byte[4];
+                    strm.ReadExactly(packetType, 0, 4);
+                    byte[] packetSize = new byte[4];
+                    strm.ReadExactly(packetSize, 0, 4);
 
-                    receiver.ReceivePacket(packetType, size, packet);
+                    PacketType type = (PacketType)BinaryPrimitives.ReadUInt32BigEndian(packetType);
+                    int size = BinaryPrimitives.ReadInt32BigEndian(packetSize);
+
+                    byte[] packet = new byte[size];
+                    strm.ReadExactly(packet, 0, size);
+
+                    receiver.ReceivePacket(type, (uint)size, packet, client);
                 }
             }
         }
+        public ListenerThread listener;
 
-        public void ReceivePacket (PacketType packetType, uint size, byte[] packet)
+        public void ReceivePacket (PacketType packetType, uint size, byte[] packet, TcpClient client)
         {
             switch (packetType)
             {
                 case PacketType.InitVersion:
-                    uint version = uint.Parse(packet);
-                    if (gameClient.expectedGameVersion < version)
+                    uint version = BinaryPrimitives.ReadUInt32BigEndian(packet);
+                    /*if (gameClient.expectedGameVersion < version)
                     {
                         Console.WriteLine("Error: Client is outdated!");
                         // Handle that
+                        return;
                     }
                     else if (gameClient.expectedGameVersion > version)
                     {
                         Console.WriteLine("Error: Game is outdated!");
                         // Handle that
-                    }
+                        return;
+                    }*/
+                    gameClient.sender.sender = client;
+                    gameClient.sender.SendInitData();
                     break;
                 case PacketType.Ready:
                     if (
-                        size == 4
-                        && packet[0] == 1   // Config
-                        && packet[1] == 1   // StarBlock
-                        && packet[2] == (gameClient.isInitMusicRando ? 1 : 0)
-                        && packet[3] == (gameClient.isInitGalaxyShuffle ? 1 : 0)
+                        size == 5
+                        && packet[1] == 1   // Config
+                        && packet[2] == 1   // StarBlock
+                        && packet[3] == Archipelago.Config.sInstance.music_rando
+                        && packet[4] == (Archipelago.Config.sInstance.galaxy_shuffle.Length > 0 ? 1 : 0)
                     ) {
                         Console.WriteLine("Init successful!");
                         // Notify success
+
                     } else {
                         Console.WriteLine("Init error!");
                         Console.Write("Got packet: ");
@@ -233,21 +253,20 @@ class GameClient
         }
     }
 
+    public static GameClient? sInstance;
+
     public int port;
     public uint expectedGameVersion;
-    public bool isInitMusicRando;
-    public bool isInitGalaxyShuffle;
 
     public Sender sender;
     public Receiver receiver;
 
-    public GameClient (int port, uint expectedGameVersion, bool isInitMusicRando, bool isInitGalaxyShuffle)
+    public GameClient (int port, uint expectedGameVersion)
     {
         this.port = port;
         this.expectedGameVersion = expectedGameVersion;
-        this.isInitMusicRando = isInitMusicRando;
-        this.isInitGalaxyShuffle = isInitGalaxyShuffle;
         this.sender = new Sender(this, port);
-        this.receiver = new Receiver(this);
+        this.receiver = new Receiver(this, port);
+        sInstance = this;
     }
 }

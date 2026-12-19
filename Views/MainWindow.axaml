@@ -6,7 +6,7 @@
         mc:Ignorable="d"
         x:Class="ArchipelaGalaxy.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
-        Width="550"
+        Width="585"
         Height="425"
         Icon="/Assets/Icon.ico"
         Title="ArchipelaGalaxy: Main Window"
@@ -117,13 +117,21 @@
                     />
                 <StackPanel
                     Orientation="Horizontal"
-                    Spacing="170">
+                    Spacing="20">
                     <Button
                         Margin="0 30 0 0"
                         Padding="25 10 25 10"
                         FontSize="20"
                         HorizontalAlignment="Left">
                         Connect
+                    </Button>
+                    <Button
+                        Margin="0 30 0 0"
+                        Padding="25 10 25 10"
+                        FontSize="20"
+                        HorizontalAlignment="Center"
+                        Click="OpenPatch">
+                        Open Patch...
                     </Button>
                     <Button
                         Margin="0 30 0 0"

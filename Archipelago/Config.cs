@@ -7,6 +7,10 @@ using Hack.io.Utility;
 namespace Archipelago;
 class Config
 {
+    public Config ()
+    {
+        sInstance = this;
+    }
     public enum ConfigSectionType
     {
         General,
@@ -81,7 +85,7 @@ class Config
     public bool death_link;
     
     public byte music_rando;
-    public string[] galaxy_shuffle;
+    public string[] galaxy_shuffle = [];
     public GreenStarBehavior green_star_behavior;
     public byte powerup_consumables;
     public byte confirm_smg1;
@@ -103,9 +107,9 @@ class Config
     public GreenStarUnlockType enable_green_stars;
     public TicoFatUnlockType starbit_luma_locks;
     public TicoFatUnlockType coin_luma_locks;
-    public uint[] final_star_blocks;
-    public uint[] starbit_luma_counts;
-    public uint[] coin_luma_counts;
+    //public uint[] final_star_blocks = [];
+    public Dictionary<string, uint> starbit_luma_counts = [];
+    public Dictionary<string, uint> coin_luma_counts = [];
     
     public CometUnlockType comet_items;
     public CometRequirementType comet_mission;
@@ -120,6 +124,7 @@ class Config
     public byte[] ToGameFormat ()
     {
         using MemoryStream strm = new();
+        StreamUtil.PushEndianBig();
         List<byte> toWrite;
         
         // General config
@@ -166,21 +171,19 @@ class Config
         strm.WriteByte((byte)ConfigSectionType.Progression);
         strm.WriteByte(0);      // Offset
         strm.WriteUInt16(60);   // Size
-        toWrite = [
-            (byte)world_shuffle,
-            (byte)enable_green_stars,
-            (byte)starbit_luma_locks,
-            (byte)coin_luma_locks
-        ];
-        foreach (uint cost in starbit_luma_counts)
+        
+        strm.WriteByte((byte)world_shuffle);
+        strm.WriteByte((byte)enable_green_stars);
+        strm.WriteByte((byte)starbit_luma_locks);
+        strm.WriteByte((byte)coin_luma_locks);
+        foreach ((string key, uint cost) in starbit_luma_counts)
         {
-            toWrite.Concat(BitConverter.GetBytes(cost));
+            strm.WriteUInt32(cost);
         }
-        foreach (uint cost in coin_luma_counts)
+        foreach ((string key, uint cost) in coin_luma_counts)
         {
-            toWrite.Concat(BitConverter.GetBytes(cost));
+            strm.WriteUInt32(cost);
         }
-        strm.Write([.. toWrite], 0, toWrite.Count);
 
         // Comets configs
         strm.WriteByte((byte)ConfigSectionType.Comets);
