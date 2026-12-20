@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace ArchipelaGalaxy.Helpers;
@@ -70,4 +71,14 @@ class GameConverter
         3,
         5
     ];*/
+
+    public List<(byte galaxyId, byte typeId, byte i)> locIdNoScenario = [
+        (0x03, 0x04, 0x03),
+        (0x05, 0x04, 0x01),
+        (0x05, 0x04, 0x05),
+        (0x05, 0x04, 0x0A),
+        (0x11, 0x0E, 0x08),
+        (0x25, 0x0E, 0x01),
+        (0x22, 0x0E, 0x04),
+    ];
 }
