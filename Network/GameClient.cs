@@ -22,6 +22,7 @@ class GameClient
         public TcpClient sender;
         public enum PacketType
         {
+            Init,
             Init_Config,
             Init_StarBlock,
             Init_MusicRando,
@@ -45,68 +46,66 @@ class GameClient
 
         public bool SendInitData ()
         {
+            using MemoryStream msg = new();
+            StreamUtil.PushEndianBig();
+            msg.WriteUInt32((uint)PacketType.Init);
+            msg.WriteUInt32(0); // Size placeholder
+
             void Init_Config ()
             {
-                using MemoryStream msg = new();
                 msg.WriteUInt32((uint)PacketType.Init_Config);
                 byte[] data = Archipelago.Config.sInstance!.ToGameFormat();
                 msg.WriteInt32(data.Length);
                 msg.Write(data);
-                SendData(msg.ToArray());
             }
             Init_Config();
 
             void Init_StarBlock ()
             {
-                using MemoryStream msg = new();
                 msg.WriteUInt32((uint)PacketType.Init_StarBlock);
                 Dictionary<(byte, byte), int> starBlocks = Archipelago.Patch.sInstance.StarBlockCountsToGame();
-                msg.WriteInt32(starBlocks.Count * 8);
+                msg.WriteInt32(starBlocks.Count);
                 foreach (((byte world, byte block), int num) in starBlocks)
                 {
                     msg.WriteByte(world);
                     msg.WriteByte((byte)(block - 1));
-                    msg.WriteUInt16(0); // This is padding data to alig
                     msg.WriteInt32(num);
                 }
-                SendData(msg.ToArray());
             }
             Init_StarBlock();
 
             void Init_MusicRando ()
             {
-                using MemoryStream msg = new();
                 msg.WriteUInt32((uint)PacketType.Init_MusicRando);
                 Dictionary<uint, uint> musics = Archipelago.Patch.sInstance!.MusicMapToGame()!;
-                msg.WriteInt32(musics.Count * 8);
+                msg.WriteInt32(musics.Count);
                 foreach ((uint curFrom, uint curTo) in musics)
                 {
                     msg.WriteUInt32(curFrom);
                     msg.WriteUInt32(curTo);
                 }
-                SendData(msg.ToArray());
             }
             if (Archipelago.Config.sInstance!.music_rando != 0)
                 Init_MusicRando();
 
             void Init_GalaxyShuffle ()
             {
-                using MemoryStream msg = new();
                 msg.WriteUInt32((uint)PacketType.Init_GalaxyShuffle);
                 SortedDictionary<int, int> galaxies = Archipelago.Patch.sInstance!.GalaxiesToGame()!;
-                msg.WriteInt32(galaxies.Count * 4);
+                msg.WriteInt32(galaxies.Count);
                 foreach ((int curFrom, int curTo) in galaxies)
                 {
                     msg.WriteInt32(curTo);
                 }
-                SendData(msg.ToArray());
             }
             if (Archipelago.Config.sInstance!.galaxy_shuffle.Length != 0)
                 Init_GalaxyShuffle();
 
-            using MemoryStream msg = new();
             msg.WriteUInt32((uint)PacketType.Init_Done);
             msg.WriteUInt32(0);
+            uint size = (uint)msg.Position - 8;
+            msg.Position = 4;
+            msg.WriteUInt32(size);
             SendData(msg.ToArray());
             return true;
         }
@@ -181,21 +180,27 @@ class GameClient
             public void Run ()
             {
                 using TcpClient client = server.AcceptTcpClient();
-                while (true)
+                try {
+                    while (true)
+                    {
+                        var strm = client.GetStream();
+                        byte[] packetType = new byte[4];
+                        strm.ReadExactly(packetType, 0, 4);
+                        byte[] packetSize = new byte[4];
+                        strm.ReadExactly(packetSize, 0, 4);
+
+                        PacketType type = (PacketType)BinaryPrimitives.ReadUInt32BigEndian(packetType);
+                        int size = BinaryPrimitives.ReadInt32BigEndian(packetSize);
+
+                        byte[] packet = new byte[size];
+                        strm.ReadExactly(packet, 0, size);
+
+                        receiver.ReceivePacket(type, (uint)size, packet, client);
+                    }
+                } 
+                catch (Exception e) when (e is IOException || e is EndOfStreamException)
                 {
-                    var strm = client.GetStream();
-                    byte[] packetType = new byte[4];
-                    strm.ReadExactly(packetType, 0, 4);
-                    byte[] packetSize = new byte[4];
-                    strm.ReadExactly(packetSize, 0, 4);
-
-                    PacketType type = (PacketType)BinaryPrimitives.ReadUInt32BigEndian(packetType);
-                    int size = BinaryPrimitives.ReadInt32BigEndian(packetSize);
-
-                    byte[] packet = new byte[size];
-                    strm.ReadExactly(packet, 0, size);
-
-                    receiver.ReceivePacket(type, (uint)size, packet, client);
+                    Console.WriteLine("Connection closed!");
                 }
             }
         }
