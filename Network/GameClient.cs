@@ -8,10 +8,14 @@ using System.Net.Security;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using ArchipelaGalaxy.Views;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input;
 using Avalonia.Metadata;
+using Avalonia.Threading;
 using Hack.io.Utility;
 
 class GameClient
@@ -44,8 +48,15 @@ class GameClient
             strm.Write(data, 0, data.Length);
         }
 
-        public bool SendInitData ()
+        public async Task<bool> SendInitData ()
         {
+            if (Archipelago.Config.sInstance is null)
+            {
+                var patch = await Dispatcher.UIThread.InvokeAsync(Archipelago.Patch.OpenPatch);
+                if (patch is null) 
+                    return false;
+            }
+
             using MemoryStream msg = new();
             StreamUtil.PushEndianBig();
             msg.WriteUInt32((uint)PacketType.Init);
@@ -54,7 +65,7 @@ class GameClient
             void Init_Config ()
             {
                 msg.WriteUInt32((uint)PacketType.Init_Config);
-                byte[] data = Archipelago.Config.sInstance!.ToGameFormat();
+                byte[] data = Archipelago.Config.sInstance.ToGameFormat();
                 msg.WriteInt32(data.Length);
                 msg.Write(data);
             }
@@ -77,7 +88,7 @@ class GameClient
             void Init_MusicRando ()
             {
                 msg.WriteUInt32((uint)PacketType.Init_MusicRando);
-                Dictionary<uint, uint> musics = Archipelago.Patch.sInstance!.MusicMapToGame()!;
+                Dictionary<uint, uint> musics = Archipelago.Patch.sInstance.MusicMapToGame()!;
                 msg.WriteInt32(musics.Count);
                 foreach ((uint curFrom, uint curTo) in musics)
                 {
@@ -91,14 +102,14 @@ class GameClient
             void Init_GalaxyShuffle ()
             {
                 msg.WriteUInt32((uint)PacketType.Init_GalaxyShuffle);
-                SortedDictionary<int, int> galaxies = Archipelago.Patch.sInstance!.GalaxiesToGame()!;
+                SortedDictionary<int, int> galaxies = Archipelago.Patch.sInstance.GalaxiesToGame()!;
                 msg.WriteInt32(galaxies.Count);
                 foreach ((int curFrom, int curTo) in galaxies)
                 {
                     msg.WriteInt32(curTo);
                 }
             }
-            if (Archipelago.Config.sInstance!.galaxy_shuffle.Length != 0)
+            if (Archipelago.Config.sInstance.galaxy_shuffle.Length != 0)
                 Init_GalaxyShuffle();
 
             msg.WriteUInt32((uint)PacketType.Init_Done);
@@ -147,15 +158,21 @@ class GameClient
         };
         public class ListenerThread
         {
+            ~ListenerThread ()
+            {
+                Stop();
+            }
             public GameClient.Receiver receiver;
             public TcpListener server;
             public Thread listenerThread;
+            public TcpClient client;
             public ListenerThread (GameClient.Receiver receiver, int port)
             {
                 this.receiver = receiver;
                 server = new TcpListener(Network.GetLocalIP(), port);
                 listenerThread = new Thread(new ThreadStart(() => Run()));
                 Start();
+                MainWindowHelper.SetPort(port);
             }
             public bool Start ()
             {
@@ -174,39 +191,44 @@ class GameClient
             }
             public void Stop ()
             {
-                listenerThread.Interrupt();
+                client?.Close();
                 server.Stop();
             }
-            public void Run ()
+            public async void Run ()
             {
-                using TcpClient client = server.AcceptTcpClient();
-                try {
-                    while (true)
-                    {
-                        var strm = client.GetStream();
-                        byte[] packetType = new byte[4];
-                        strm.ReadExactly(packetType, 0, 4);
-                        byte[] packetSize = new byte[4];
-                        strm.ReadExactly(packetSize, 0, 4);
-
-                        PacketType type = (PacketType)BinaryPrimitives.ReadUInt32BigEndian(packetType);
-                        int size = BinaryPrimitives.ReadInt32BigEndian(packetSize);
-
-                        byte[] packet = new byte[size];
-                        strm.ReadExactly(packet, 0, size);
-
-                        receiver.ReceivePacket(type, (uint)size, packet, client);
-                    }
-                } 
-                catch (Exception e) when (e is IOException || e is EndOfStreamException)
+                while (true)
                 {
-                    Console.WriteLine("Connection closed!");
+                    client = server.AcceptTcpClient();
+                    try {
+                        while (true)
+                        {
+                            var strm = client.GetStream();
+                            byte[] packetType = new byte[4];
+                            strm.ReadExactly(packetType, 0, 4);
+                            byte[] packetSize = new byte[4];
+                            strm.ReadExactly(packetSize, 0, 4);
+
+                            PacketType type = (PacketType)BinaryPrimitives.ReadUInt32BigEndian(packetType);
+                            int size = BinaryPrimitives.ReadInt32BigEndian(packetSize);
+
+                            byte[] packet = new byte[size];
+                            strm.ReadExactly(packet, 0, size);
+
+                            await receiver.ReceivePacket(type, (uint)size, packet, client);
+                        }
+                    } 
+                    catch (Exception e) when (e is IOException || e is EndOfStreamException)
+                    {
+                        Console.WriteLine("Connection closed!");
+                        MainWindowHelper.DisconnectDolphin();
+                        MainWindowHelper.DisconnectRiivolution();
+                    }
                 }
             }
         }
         public ListenerThread listener;
 
-        public void ReceivePacket (PacketType packetType, uint size, byte[] packet, TcpClient client)
+        public async Task ReceivePacket (PacketType packetType, uint size, byte[] packet, TcpClient client)
         {
             switch (packetType)
             {
@@ -225,7 +247,7 @@ class GameClient
                         return;
                     }*/
                     gameClient.sender.sender = client;
-                    gameClient.sender.SendInitData();
+                    await gameClient.sender.SendInitData();
                     break;
                 case PacketType.Ready:
                     if (
@@ -236,8 +258,14 @@ class GameClient
                         && packet[4] == (Archipelago.Config.sInstance.galaxy_shuffle.Length > 0 ? 1 : 0)
                     ) {
                         Console.WriteLine("Init successful!");
-                        // Notify success
-
+                        if (packet[0] == 1)
+                        {
+                            MainWindowHelper.ConnectDolphin();
+                        }
+                        else
+                        {
+                            MainWindowHelper.ConnectRiivolution();
+                        }
                     } else {
                         Console.WriteLine("Init error!");
                         Console.Write("Got packet: ");
@@ -249,7 +277,7 @@ class GameClient
                     }
                     break;
                 case PacketType.GotLocation:
-                    ArchipelagoClient.sInstance!.SendLocations([(uint.Parse(packet))]);
+                    ArchipelagoClient.sInstance!.SendLocations([BinaryPrimitives.ReadUInt32BigEndian(packet)]);
                     break;
                 case PacketType.SendDeath:
                     ArchipelagoClient.sInstance!.SendDeath((ArchipelagoClient.DeathCause)uint.Parse(packet));
@@ -273,5 +301,14 @@ class GameClient
         this.sender = new Sender(this, port);
         this.receiver = new Receiver(this, port);
         sInstance = this;
+    }
+
+    public async Task Start ()
+    {
+        receiver.listener.Start();
+    }
+    public void Close ()
+    {
+        receiver.listener.Stop();
     }
 }

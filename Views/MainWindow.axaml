@@ -7,7 +7,7 @@
         x:Class="ArchipelaGalaxy.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
         Width="585"
-        Height="425"
+        Height="450"
         Icon="/Assets/Icon.ico"
         Title="ArchipelaGalaxy: Main Window"
         CanResize="False">
@@ -93,14 +93,48 @@
                     FontStyle="Italic"
                     FontSize="15"
                     Foreground="Red"
+                    x:Name="DolphinNoConnectText"
+                    Text="Not connected"
+                    IsVisible="False" />
+                <TextBlock
+                    Width="150"
+                    TextAlignment="Center"
+                    FontStyle="Italic"
+                    FontSize="15"
+                    Foreground="Green"
+                    x:Name="DolphinConnectedText"
+                    Text="Connected!"
+                    IsVisible="False" />
+                <TextBlock
+                    Width="150"
+                    TextAlignment="Center"
+                    FontStyle="Italic"
+                    FontSize="15"
+                    Foreground="Red"
                     x:Name="RiivolutionConnectText"
                     Text="Not connected" />
+                <TextBlock
+                    Width="150"
+                    TextAlignment="Center"
+                    FontStyle="Italic"
+                    FontSize="15"
+                    Foreground="Green"
+                    x:Name="RiivolutionConnectedText"
+                    Text="Connected!"
+                    IsVisible="False" />
             </StackPanel>
+            <TextBlock 
+                    Text="Initializing..."
+                    x:Name="PortLabel"
+                    Foreground="#adadad"
+                    FontSize="15.0"
+                    Margin="5 10 0 0"
+                    FontStyle="Italic" />
                 <TextBlock 
                     Text="2. Enter Port, Slot Name and Password"
                     Foreground="#adadad"
                     FontSize="20.0"
-                    Margin="5 30 0 10"/>
+                    Margin="5 20 0 10"/>
                 <TextBox 
                     PlaceholderText="archipelago.gg:12345"
                     Text="archipelago.gg:"
@@ -117,7 +151,7 @@
                     />
                 <StackPanel
                     Orientation="Horizontal"
-                    Spacing="20">
+                    Spacing="24">
                     <Button
                         Margin="0 30 0 0"
                         Padding="25 10 25 10"
@@ -130,7 +164,8 @@
                         Padding="25 10 25 10"
                         FontSize="20"
                         HorizontalAlignment="Center"
-                        Click="OpenPatch">
+                        Click="OpenPatch"
+                        FontStyle="Italic">
                         Open Patch...
                     </Button>
                     <Button

@@ -5,10 +5,51 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using ArchipelaGalaxy.Helpers;
+using Avalonia.Platform.Storage;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia;
+using System.Threading.Tasks;
+using System.IO;
+using System.IO.Compression;
+using ArchipelaGalaxy.Views;
 
 namespace Archipelago;
 class Patch
 {
+    public static readonly string OutputPath = "Output";
+    public static async Task<Patch?> OpenPatch ()
+    {
+        if (Application.Current.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            Console.WriteLine("Opening Patch...");
+            IReadOnlyList<FilePickerFileType> PickerExtension = [new("APSMG2") { Patterns = ["*.apsmg2", "*.zip"] }];
+            FilePickerOpenOptions OpenOptions = new() {
+                AllowMultiple = false,
+                FileTypeFilter = PickerExtension,
+                Title = "Please select your .apsmg2 Patch"
+            };
+            var files = await AvaloniaHelper.OpenFilePicker(desktop.MainWindow, OpenOptions);
+            if (files is not null && files.Count > 0)
+            {
+                var outputPath = Path.Combine(OutputPath, "AP_Patch");
+                if (Directory.Exists(outputPath))
+                {
+                    Directory.Delete(outputPath, true);
+                }
+                Directory.CreateDirectory(outputPath);
+                var apsmg2 = ZipFile.Open(files[0].TryGetLocalPath(), ZipArchiveMode.Read);
+                apsmg2.ExtractToDirectory(outputPath);
+                return Load(File.ReadAllText(Path.Combine(outputPath, "patch.json")));
+            }
+            else
+            {
+                var errorWindow = new ErrorWindow("Invalid .apsmg2 Patch", "You specified an invalid .apsmg2 Patch.");
+                errorWindow.Show();
+                return null;
+            }
+        }
+        return null;
+    }
     public static Patch Load (string jsonString)
     {
         var options = new JsonSerializerOptions

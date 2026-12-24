@@ -15,7 +15,6 @@ using static GameClient.Sender;
 namespace ArchipelaGalaxy.Views {
 
     public partial class MainWindow : Window {
-        public static readonly string OutputPath = "Output";
 
         public MainWindowViewModel ViewModel {
             get => (MainWindowViewModel)DataContext!;
@@ -64,32 +63,50 @@ namespace ArchipelaGalaxy.Views {
 
         public async void OpenPatch(object? sender, RoutedEventArgs args)
         {
-            Console.WriteLine("Opening Patch...");
-            IReadOnlyList<FilePickerFileType> PickerExtension = [new("APSMG2") { Patterns = ["*.apsmg2", "*.zip"] }];
-            FilePickerOpenOptions OpenOptions = new() {
-                AllowMultiple = false,
-                FileTypeFilter = PickerExtension,
-                Title = "Please select your .apsmg2 Patch"
-            };
-            var files = await AvaloniaHelper.OpenFilePicker(this, OpenOptions);
-            if (files is not null && files.Count > 0)
-            {
-                var outputPath = Path.Combine(OutputPath, "AP_Patch");
-                if (Directory.Exists(outputPath))
-                {
-                    Directory.Delete(outputPath, true);
-                }
-                Directory.CreateDirectory(outputPath);
+            await Archipelago.Patch.OpenPatch();
+        }
 
-                var apsmg2 = ZipFile.Open(files[0].TryGetLocalPath(), ZipArchiveMode.Read);
-                apsmg2.ExtractToDirectory(outputPath);
-                Archipelago.Patch.Load(File.ReadAllText(Path.Combine(outputPath, "patch.json")));
-            }
-            else
-            {
-                var errorWindow = new ErrorWindow("Invalid .apsmg2 Patch", "You specified an invalid .apsmg2 Patch.");
-                await errorWindow.ShowDialog(this);
-            }
+        public void SetPort (int port)
+        {
+            PortLabel.Text = $"Listening on port {port}";
+        }
+
+        public void ConnectDolphin ()
+        {
+            DolphinNoConnectBtn.IsVisible = false;
+            DolphinConnectBtn.IsVisible = true;
+            DolphinConnectText.IsVisible = false;
+            DolphinConnectedText.IsVisible = true;
+        }
+
+        public void DisconnectDolphin ()
+        {
+            DolphinNoConnectBtn.IsVisible = true;
+            DolphinConnectBtn.IsVisible = false;
+            DolphinConnectText.IsVisible = true;
+            DolphinConnectedText.IsVisible = false;
+        }
+
+        public void ConnectRiivolution ()
+        {
+            RiivoNoConnectBtn.IsVisible = false;
+            RiivoConnectBtn.IsVisible = true;
+            RiivolutionConnectText.IsVisible = false;
+            RiivolutionConnectedText.IsVisible = true;
+            DolphinNoConnectBtn.IsEnabled = false;
+            DolphinNoConnectText.IsVisible = true;
+            DolphinConnectText.IsVisible = false;
+        }
+
+        public void DisconnectRiivolution ()
+        {
+            RiivoNoConnectBtn.IsVisible = true;
+            RiivoConnectBtn.IsVisible = false;
+            RiivolutionConnectText.IsVisible = true;
+            RiivolutionConnectedText.IsVisible = false;
+            DolphinNoConnectBtn.IsEnabled = true;
+            DolphinNoConnectText.IsVisible = false;
+            DolphinConnectText.IsVisible = true;
         }
     }
 }

@@ -88,7 +88,6 @@ public partial class App : Application {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) {
             Config.Init();
             DolphinHelper.Init();
-            _ = new GameClient(1234, 1);
             if (!Builder.IsGeneratedMod())
             {
                 if (DolphinHelper.DolphinToolPath is null)
@@ -104,6 +103,12 @@ public partial class App : Application {
             {
                 OpenMainWindow(desktop);
             }
+
+            GameClient gameClient = new GameClient(1234, 1);
+            desktop.MainWindow.Closed += (_, e) =>
+            {
+                GameClient.sInstance.Close();
+            };
         }
         
         base.OnFrameworkInitializationCompleted();
