@@ -28,11 +28,11 @@ class MsbtPatch
         return hash % bucketCount;
     }
 
-    private readonly static string[] Colors = {"black", "red", "green", "blue", "yellow", "purple", "orange", "grey"};
-    private readonly static string[] FontSizes = {"small", "normal", "large"};
-    private readonly static int[] IconCodes = Enumerable.Range(0, 44).Concat(Enumerable.Range(49, 29)).Concat(Enumerable.Range(88, 2)).ToArray();
-    private readonly static string[] IconNames = {"a_button", "b_button", "c_button", "wiimote", "nunchuck", "1_button", "2_button", "star", "launch_star", "pull_star", "pointer", "purple_starbit", "coconut", "orange_arrow", "star_bunny", "analog_stick", "x_mark", "coin", "mario", "dpad", "blue_chip", "star_chip", "home_button", "minus_button", "plus_button", "z_button", "silver_star", "grand_star", "luigi", "co_pointer", "purple_coin", "green_comet", "gold_crown", "cross_hair", "blank", "bowser", "hand_grab", "hand_point", "hand_hold", "rainbow_starbit", "peach", "letter", "white_qmark", "current_player", "1up_mushroom", "life_mushroom", "hungry_luma", "luma", "comet", "green_qmark", "stopwatch", "master_luma", "yoshi", "comet_medal", "silver_crown", "yoshi_grapple", "checkpoint_flag", "empty_star", "empty_comet_medal", "empty_comet", "empty_secret_star", "bronze_star", "blimp_fruit", "platinum_crown", "bronze_grand_star", "topman", "goomba", "coins", "dpad_up", "dpad_down", "orange_luma", "toad", "bronze_comet", "archipelago", "ap_lock"};
-    private readonly static string[] RaceTimes = {"jungle_glider", "challenge_glider", "reserved2", "reserved3", "reserved4", "last"};
+    private readonly static string[] Colors = ["black", "red", "green", "blue", "yellow", "purple", "orange", "grey"];
+    private readonly static string[] FontSizes = ["small", "normal", "large"];
+    private readonly static int[] IconCodes = Enumerable.Range(0, 44).Concat(Enumerable.Range(49, 29)).Concat(Enumerable.Range(88, 7)).ToArray();
+    private readonly static string[] IconNames = ["a_button", "b_button", "c_button", "wiimote", "nunchuck", "1_button", "2_button", "star", "launch_star", "pull_star", "pointer", "purple_starbit", "coconut", "orange_arrow", "star_bunny", "analog_stick", "x_mark", "coin", "mario", "dpad", "blue_chip", "star_chip", "home_button", "minus_button", "plus_button", "z_button", "silver_star", "grand_star", "luigi", "co_pointer", "purple_coin", "green_comet", "gold_crown", "cross_hair", "blank", "bowser", "hand_grab", "hand_point", "hand_hold", "rainbow_starbit", "peach", "letter", "white_qmark", "current_player", "1up_mushroom", "life_mushroom", "hungry_luma", "luma", "comet", "green_qmark", "stopwatch", "master_luma", "yoshi", "comet_medal", "silver_crown", "yoshi_grapple", "checkpoint_flag", "empty_star", "empty_comet_medal", "empty_comet", "empty_secret_star", "bronze_star", "blimp_fruit", "platinum_crown", "bronze_grand_star", "topman", "goomba", "coins", "dpad_up", "dpad_down", "orange_luma", "toad", "bronze_comet", "ap_lock", "archipelago", "ap_grand", "ap_empty", "ap_cometmedal", "ap_green", "ap_secret"];
+    private readonly static string[] RaceTimes = ["jungle_glider", "challenge_glider", "reserved2", "reserved3", "reserved4", "last"];
     private string ToHackIoTag (MSBT msbt, string galaxymsbtTag)
     {
         string[] tag = galaxymsbtTag.Split([':', ';']);
