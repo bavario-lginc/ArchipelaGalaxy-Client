@@ -140,32 +140,23 @@ class GameClient
             return true;
         }
 
-        public bool SendNotifyItem (uint itemId, NotifyType notifyType)
+        public bool SendNotifyItem (string itemName, string userName, NotifyType notifyType)
         {
             StreamUtil.PushEndianBig();
-            foreach (LocationMapping loc in Archipelago.Patch.sInstance!.Locations.Values)
-            {
-                if (loc.location_id == itemId)
-                {
-                    using MemoryStream msg = new();
-                    msg.WriteUInt32((uint)PacketType.NotifyItem);
-                    msg.WriteInt32(0);
-                    msg.WriteInt32(loc.name.Length);
-                    msg.WriteInt32(4);
-                    msg.WriteInt32(0);
-                    msg.WriteByte((byte)notifyType);
-                    /*msg.WriteString(loc.name, Encoding.ASCII);
-                    msg.WriteString("blud", Encoding.ASCII);*/
-                    msg.Write(Encoding.ASCII.GetBytes(loc.name));
-                    msg.Write(Encoding.ASCII.GetBytes("blud"));
-                    int size = (int)(msg.Position - 8);
-                    msg.Position = 4;
-                    msg.WriteInt32(size);
-                    SendData(msg.ToArray());
-                    return true;
-                }
-            }
-            return false;
+            using MemoryStream msg = new();
+            msg.WriteUInt32((uint)PacketType.NotifyItem);
+            msg.WriteInt32(0); // Size placeholder
+            msg.WriteInt32(itemName.Length);
+            msg.WriteInt32(userName.Length);
+            msg.WriteInt32(0);
+            msg.WriteByte((byte)notifyType);
+            msg.Write(Encoding.ASCII.GetBytes(itemName));
+            msg.Write(Encoding.ASCII.GetBytes(userName));
+            int size = (int)(msg.Position - 8);
+            msg.Position = 4;
+            msg.WriteInt32(size);
+            SendData(msg.ToArray());
+            return true;
         }
 
         public bool SendDeath ()
@@ -318,7 +309,7 @@ class GameClient
                     ArchipelagoClient.sInstance!.SendLocations([BinaryPrimitives.ReadUInt32BigEndian(packet)]);
                     break;
                 case PacketType.SendDeath:
-                    ArchipelagoClient.sInstance!.SendDeath((ArchipelagoClient.DeathCause)BinaryPrimitives.ReadUInt32BigEndian(packet));
+                    ArchipelagoClient.sInstance!.SendDeath(0);
                     break;
                 case PacketType.ZoneChange:
                     //ArchipelagoClient.sInstance!.SendZoneUpdate(BinaryPrimitives.ReadUInt32BigEndian(packet));

@@ -98,7 +98,7 @@ class ArchipelagoClient
         var item = helper.PeekItem();
         Console.WriteLine($"Received {item.ItemName} from {item.Player.Name}");
         Network.GameClient!.sender.SendItem((uint)item.ItemId);
-        Network.GameClient!.sender.SendNotifyItem((uint)item.ItemId, GameClient.Sender.NotifyType.Receive);
+        Network.GameClient!.sender.SendNotifyItem(item.ItemName, item.Player.Name, GameClient.Sender.NotifyType.Receive);
         helper.DequeueItem();
     }
 
