@@ -61,12 +61,17 @@ class Patch
     }
 
     public static Patch? sInstance;
-    /*public string APWorldVersion = "";
-    public long Seed;
-    public int Slot;
-    public string Name = "";*/
     public Config? Options;
-    // Locations
+    
+    public class LocationMapping
+    {
+        public uint player;
+        public string name;
+        public string game;
+        public string classification;
+        public uint location_id;
+    }
+    public Dictionary<string, LocationMapping> Locations;
     
     public Dictionary<string, string>? Galaxies;
     public SortedDictionary<int, int>? GalaxiesToGame ()

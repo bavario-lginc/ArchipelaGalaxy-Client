@@ -12,21 +12,25 @@ using Microsoft.VisualBasic;
 using Hack.io.Utility;
 using static GameClient.Sender;
 
-namespace ArchipelaGalaxy.Views {
+namespace ArchipelaGalaxy.Views
+{
 
-    public partial class MainWindow : Window {
+    public partial class MainWindow : Window
+    {
 
-        public MainWindowViewModel ViewModel {
+        public MainWindowViewModel ViewModel
+        {
             get => (MainWindowViewModel)DataContext!;
             set => DataContext = value;
         }
 
-        public MainWindow() {
+        public MainWindow()
+        {
             InitializeComponent();
             ViewModel = new MainWindowViewModel();
         }
 
-        private void OpenDolphinPrompt ()
+        private void OpenDolphinPrompt()
         {
             Console.WriteLine("Opening DolphinPrompt");
             var dolphinPrompt = new DolphinPrompt();
@@ -66,12 +70,12 @@ namespace ArchipelaGalaxy.Views {
             await Archipelago.Patch.OpenPatch();
         }
 
-        public void SetPort (int port)
+        public void SetPort(int port)
         {
             PortLabel.Text = $"Listening on port {port}";
         }
 
-        public void ConnectDolphin ()
+        public void ConnectDolphin()
         {
             DolphinNoConnectBtn.IsVisible = false;
             DolphinConnectBtn.IsVisible = true;
@@ -79,7 +83,7 @@ namespace ArchipelaGalaxy.Views {
             DolphinConnectedText.IsVisible = true;
         }
 
-        public void DisconnectDolphin ()
+        public void DisconnectDolphin()
         {
             DolphinNoConnectBtn.IsVisible = true;
             DolphinConnectBtn.IsVisible = false;
@@ -87,7 +91,7 @@ namespace ArchipelaGalaxy.Views {
             DolphinConnectedText.IsVisible = false;
         }
 
-        public void ConnectRiivolution ()
+        public void ConnectRiivolution()
         {
             RiivoNoConnectBtn.IsVisible = false;
             RiivoConnectBtn.IsVisible = true;
@@ -98,7 +102,7 @@ namespace ArchipelaGalaxy.Views {
             DolphinConnectText.IsVisible = false;
         }
 
-        public void DisconnectRiivolution ()
+        public void DisconnectRiivolution()
         {
             RiivoNoConnectBtn.IsVisible = true;
             RiivoConnectBtn.IsVisible = false;
@@ -107,6 +111,12 @@ namespace ArchipelaGalaxy.Views {
             DolphinNoConnectBtn.IsEnabled = true;
             DolphinNoConnectText.IsVisible = false;
             DolphinConnectText.IsVisible = true;
+        }
+
+        public async void ConnectToAP(object? sender, RoutedEventArgs e)
+        {
+            var APClient = new ArchipelagoClient(APServer.Text);
+            await APClient.Connect(APSlot.Text, APPassword.Text);
         }
     }
 }

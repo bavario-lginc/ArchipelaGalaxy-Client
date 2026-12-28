@@ -140,14 +140,17 @@
                     Text="archipelago.gg:"
                     FontSize="15"
                     Margin="0 0 0 10"
+                    x:Name="APServer"
                     />
                 <TextBox 
                     PlaceholderText="&lt;Slot Name&gt;"
                     FontSize="15"
+                    x:Name="APSlot"
                     />
                 <TextBox 
                     PlaceholderText="&lt;Password&gt;"
                     FontSize="15"
+                    x:Name="APPassword"
                     />
                 <StackPanel
                     Orientation="Horizontal"
@@ -156,7 +159,8 @@
                         Margin="0 30 0 0"
                         Padding="25 10 25 10"
                         FontSize="20"
-                        HorizontalAlignment="Left">
+                        HorizontalAlignment="Left"
+                        Click="ConnectToAP">
                         Connect
                     </Button>
                     <Button

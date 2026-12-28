@@ -82,7 +82,7 @@ class Config
     };
 
     public Goal goal;
-    public bool death_link;
+    public byte death_link;
     
     public byte music_rando;
     public string[] galaxy_shuffle = [];

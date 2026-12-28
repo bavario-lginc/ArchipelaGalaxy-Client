@@ -17,6 +17,7 @@ using Avalonia.Input;
 using Avalonia.Metadata;
 using Avalonia.Threading;
 using Hack.io.Utility;
+using static Archipelago.Patch;
 
 class GameClient
 {
@@ -32,8 +33,15 @@ class GameClient
             Init_MusicRando,
             Init_GalaxyShuffle,
             Init_Done,
-            GotItem,
+            ReceiveItem,
+            NotifyItem,
             DeathLink
+        };
+        public enum NotifyType
+        {
+            Receive,
+            Send,
+            Self
         };
 
         public Sender (GameClient gameClient, int port)
@@ -65,7 +73,7 @@ class GameClient
             void Init_Config ()
             {
                 msg.WriteUInt32((uint)PacketType.Init_Config);
-                byte[] data = Archipelago.Config.sInstance.ToGameFormat();
+                byte[] data = Archipelago.Config.sInstance!.ToGameFormat();
                 msg.WriteInt32(data.Length);
                 msg.Write(data);
             }
@@ -74,8 +82,8 @@ class GameClient
             void Init_StarBlock ()
             {
                 msg.WriteUInt32((uint)PacketType.Init_StarBlock);
-                Dictionary<(byte, byte), int> starBlocks = Archipelago.Patch.sInstance.StarBlockCountsToGame();
-                msg.WriteInt32(starBlocks.Count);
+                Dictionary<(byte, byte), int>? starBlocks = Archipelago.Patch.sInstance!.StarBlockCountsToGame();
+                msg.WriteInt32(starBlocks!.Count);
                 foreach (((byte world, byte block), int num) in starBlocks)
                 {
                     msg.WriteByte(world);
@@ -88,7 +96,7 @@ class GameClient
             void Init_MusicRando ()
             {
                 msg.WriteUInt32((uint)PacketType.Init_MusicRando);
-                Dictionary<uint, uint> musics = Archipelago.Patch.sInstance.MusicMapToGame()!;
+                Dictionary<uint, uint> musics = Archipelago.Patch.sInstance!.MusicMapToGame()!;
                 msg.WriteInt32(musics.Count);
                 foreach ((uint curFrom, uint curTo) in musics)
                 {
@@ -102,7 +110,7 @@ class GameClient
             void Init_GalaxyShuffle ()
             {
                 msg.WriteUInt32((uint)PacketType.Init_GalaxyShuffle);
-                SortedDictionary<int, int> galaxies = Archipelago.Patch.sInstance.GalaxiesToGame()!;
+                SortedDictionary<int, int> galaxies = Archipelago.Patch.sInstance!.GalaxiesToGame()!;
                 msg.WriteInt32(galaxies.Count);
                 foreach ((int curFrom, int curTo) in galaxies)
                 {
@@ -123,12 +131,41 @@ class GameClient
 
         public bool SendItem (uint itemId)
         {
+            StreamUtil.PushEndianBig();
             using MemoryStream msg = new();
-            msg.WriteUInt32((uint)PacketType.GotItem);
+            msg.WriteUInt32((uint)PacketType.ReceiveItem);
             msg.WriteInt32(4);
             msg.WriteUInt32(itemId);
             SendData(msg.ToArray());
             return true;
+        }
+
+        public bool SendNotifyItem (uint itemId, NotifyType notifyType)
+        {
+            StreamUtil.PushEndianBig();
+            foreach (LocationMapping loc in Archipelago.Patch.sInstance!.Locations.Values)
+            {
+                if (loc.location_id == itemId)
+                {
+                    using MemoryStream msg = new();
+                    msg.WriteUInt32((uint)PacketType.NotifyItem);
+                    msg.WriteInt32(0);
+                    msg.WriteInt32(loc.name.Length);
+                    msg.WriteInt32(4);
+                    msg.WriteInt32(0);
+                    msg.WriteByte((byte)notifyType);
+                    /*msg.WriteString(loc.name, Encoding.ASCII);
+                    msg.WriteString("blud", Encoding.ASCII);*/
+                    msg.Write(Encoding.ASCII.GetBytes(loc.name));
+                    msg.Write(Encoding.ASCII.GetBytes("blud"));
+                    int size = (int)(msg.Position - 8);
+                    msg.Position = 4;
+                    msg.WriteInt32(size);
+                    SendData(msg.ToArray());
+                    return true;
+                }
+            }
+            return false;
         }
 
         public bool SendDeath ()
@@ -154,7 +191,8 @@ class GameClient
             InitVersion,
             Ready,
             GotLocation,
-            SendDeath
+            SendDeath,
+            ZoneChange
         };
         public class ListenerThread
         {
@@ -165,7 +203,7 @@ class GameClient
             public GameClient.Receiver receiver;
             public TcpListener server;
             public Thread listenerThread;
-            public TcpClient client;
+            public TcpClient? client;
             public ListenerThread (GameClient.Receiver receiver, int port)
             {
                 this.receiver = receiver;
@@ -254,7 +292,7 @@ class GameClient
                         size == 5
                         && packet[1] == 1   // Config
                         && packet[2] == 1   // StarBlock
-                        && packet[3] == Archipelago.Config.sInstance.music_rando
+                        && packet[3] == Archipelago.Config.sInstance!.music_rando
                         && packet[4] == (Archipelago.Config.sInstance.galaxy_shuffle.Length > 0 ? 1 : 0)
                     ) {
                         Console.WriteLine("Init successful!");
@@ -280,7 +318,10 @@ class GameClient
                     ArchipelagoClient.sInstance!.SendLocations([BinaryPrimitives.ReadUInt32BigEndian(packet)]);
                     break;
                 case PacketType.SendDeath:
-                    ArchipelagoClient.sInstance!.SendDeath((ArchipelagoClient.DeathCause)uint.Parse(packet));
+                    ArchipelagoClient.sInstance!.SendDeath((ArchipelagoClient.DeathCause)BinaryPrimitives.ReadUInt32BigEndian(packet));
+                    break;
+                case PacketType.ZoneChange:
+                    //ArchipelagoClient.sInstance!.SendZoneUpdate(BinaryPrimitives.ReadUInt32BigEndian(packet));
                     break;
             }
         }
@@ -301,6 +342,7 @@ class GameClient
         this.sender = new Sender(this, port);
         this.receiver = new Receiver(this, port);
         sInstance = this;
+        Network.GameClient = this;
     }
 
     public async Task Start ()

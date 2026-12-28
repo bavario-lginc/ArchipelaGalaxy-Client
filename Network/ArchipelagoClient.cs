@@ -7,6 +7,7 @@ using Archipelago.MultiClient.Net.BounceFeatures.DeathLink;
 using Archipelago.MultiClient.Net.Enums;
 using Archipelago.MultiClient.Net.Helpers;
 using Archipelago.MultiClient.Net.Packets;
+using Avalonia.Threading;
 
 class ArchipelagoClient
 {
@@ -18,6 +19,11 @@ class ArchipelagoClient
         TimeOut,
         Drown
     }
+    public struct GalaxyScenario(byte GalaxyId, byte ScenarioId)
+    {
+        byte galaxyId = GalaxyId;
+        byte scenarioId = ScenarioId;
+    }
     public const string GameName = "Super Mario Galaxy 2";
 
     public ArchipelagoSession session;
@@ -25,7 +31,6 @@ class ArchipelagoClient
     public string? playerName;
     public LoginSuccessful? login;
     public DeathLinkService? deathLink;
-    public Archipelago.Patch? patch;
 
     public static ArchipelagoClient? sInstance;
 
@@ -34,15 +39,24 @@ class ArchipelagoClient
         session = ArchipelagoSessionFactory.CreateSession(server);
         this.server = server;
         session.Items.ItemReceived += ReceiveItem;
+        session.DataStorage["CurrentZone"] = 0xFFFF;
         sInstance = this;
+        Network.ArchipelagoClient = this;
     }
 
-    public bool Connect (string slotName, string password)
+    public async Task<bool> Connect (string slotName, string password)
     {
+        if (Archipelago.Config.sInstance is null)
+            {
+                var patch = await Dispatcher.UIThread.InvokeAsync(Archipelago.Patch.OpenPatch);
+                if (patch is null) 
+                    return false;
+            }
+
         LoginResult result;
         try
         {
-            result = session.TryConnectAndLogin(GameName, slotName, ItemsHandlingFlags.AllItems);
+            result = session.TryConnectAndLogin(GameName, slotName, ItemsHandlingFlags.AllItems, new("0.6.8"));
             playerName = slotName;
         }
         catch (Exception e)
@@ -69,7 +83,7 @@ class ArchipelagoClient
 
         login = (LoginSuccessful)result;
 
-        if (patch!.Options!.death_link)
+        if (Archipelago.Patch.sInstance!.Options!.death_link != 0)
         {
             deathLink = session.CreateDeathLinkService();
             deathLink.EnableDeathLink();
@@ -84,6 +98,7 @@ class ArchipelagoClient
         var item = helper.PeekItem();
         Console.WriteLine($"Received {item.ItemName} from {item.Player.Name}");
         Network.GameClient!.sender.SendItem((uint)item.ItemId);
+        Network.GameClient!.sender.SendNotifyItem((uint)item.ItemId, GameClient.Sender.NotifyType.Receive);
         helper.DequeueItem();
     }
 
@@ -118,6 +133,12 @@ class ArchipelagoClient
             DeathCause.Drown => "Drowned.",
             _ => "Died."
         }));
+        return true;
+    }
+
+    public bool SendZoneUpdate (uint zone)
+    {
+        session.DataStorage["CurrentZone"] = zone;
         return true;
     }
 }
