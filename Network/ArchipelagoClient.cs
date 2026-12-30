@@ -1,29 +1,19 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using ArchipelaGalaxy.Views;
 using Archipelago.MultiClient.Net;
 using Archipelago.MultiClient.Net.BounceFeatures.DeathLink;
 using Archipelago.MultiClient.Net.Enums;
 using Archipelago.MultiClient.Net.Helpers;
+using Archipelago.MultiClient.Net.Models;
 using Archipelago.MultiClient.Net.Packets;
 using Avalonia.Threading;
 
+namespace ArchipelaGalaxy.Network;
 class ArchipelagoClient
 {
-    public enum DeathCause
-    {
-        Generic,
-        BlackHole,
-        DeathArea,
-        TimeOut,
-        Drown
-    }
-    public struct GalaxyScenario(byte GalaxyId, byte ScenarioId)
-    {
-        byte galaxyId = GalaxyId;
-        byte scenarioId = ScenarioId;
-    }
     public const string GameName = "Super Mario Galaxy 2";
 
     public ArchipelagoSession session;
@@ -33,6 +23,8 @@ class ArchipelagoClient
     public DeathLinkService? deathLink;
 
     public static ArchipelagoClient? sInstance;
+    public static Queue<ArchipelagoAction> actions = [];
+    public Thread actionThread;
 
     public ArchipelagoClient (string server)
     {
@@ -41,7 +33,27 @@ class ArchipelagoClient
         session.Items.ItemReceived += ReceiveItem;
         session.DataStorage["CurrentZone"] = 0xFFFF;
         sInstance = this;
-        Network.ArchipelagoClient = this;
+        this.actionThread = new Thread(new ThreadStart(() => ExecuteActions()));
+        NetworkHelper.ArchipelagoClient = this;
+    }
+
+    public void ExecuteActions ()
+    {
+        while (true)
+        {
+            if (actions.Count == 0)
+            {
+                continue;
+            }
+            var action = actions.Dequeue();
+            if (action is ActionSendDeath death)
+            {
+                if (deathLink is null) 
+                    continue;
+                death.Init(deathLink, playerName);
+            }
+            action.Execute(session);
+        }
     }
 
     public async Task<bool> Connect (string slotName, string password)
@@ -56,7 +68,7 @@ class ArchipelagoClient
         LoginResult result;
         try
         {
-            result = session.TryConnectAndLogin(GameName, slotName, ItemsHandlingFlags.AllItems, new("0.6.8"));
+            result = session.TryConnectAndLogin(GameName, slotName, ItemsHandlingFlags.AllItems, new("0.6.7"));
             playerName = slotName;
         }
         catch (Exception e)
@@ -90,6 +102,7 @@ class ArchipelagoClient
             deathLink.OnDeathLinkReceived += ReceiveDeath;
         }
 
+        this.actionThread.Start();
         return true;
     }
 
@@ -97,48 +110,54 @@ class ArchipelagoClient
     {
         var item = helper.PeekItem();
         Console.WriteLine($"Received {item.ItemName} from {item.Player.Name}");
-        Network.GameClient!.sender.SendItem((uint)item.ItemId);
-        Network.GameClient!.sender.SendNotifyItem(item.ItemName, item.Player.Name, GameClient.Sender.NotifyType.Receive);
+
+        var packet = new Packets.ReceiveItemPacket();
+        packet.Init((uint)item.ItemId);
+        NetworkHelper.GameClient!.sender.packets.Enqueue(packet);
+        NetworkHelper.GameClient!.sender.notifyEntries.Enqueue(new () {
+            itemName = item.ItemName,
+            userName = item.Player.Name,
+            notifyType = (
+                Archipelago.Patch.sInstance!.Name == item.Player.Name
+                ? Packets.NotifyItemPacket.NotifyType.Self
+                : Packets.NotifyItemPacket.NotifyType.Receive)
+        });
+
         helper.DequeueItem();
     }
 
     public void ReceiveDeath (DeathLink death)
     {
-        Network.GameClient!.sender.SendDeath();
+        var packet = new Packets.DeathLinkPacket();
+        packet.Init();
+        NetworkHelper.GameClient!.sender.packets.Enqueue(packet);
+        NetworkHelper.GameClient!.sender.notifyEntries.Enqueue(new () {
+            itemName = "Death Link",
+            userName = death.Source,
+            notifyType = (
+                Archipelago.Patch.sInstance!.Name == death.Source
+                ? Packets.NotifyItemPacket.NotifyType.Self
+                : Packets.NotifyItemPacket.NotifyType.Receive)
+        });
     }
 
-    public bool SendLocations (long[] ids)
+    public static void SendLocation (uint id)
     {
-        try {
-            session.Locations.CompleteLocationChecks(ids);
-            return true;
-        }
-        catch (Exception e)
-        {
-            var errorWindow = new ErrorWindow("Network Error: Socket Closed", $"While trying to send a location, the Socket connection to Archipelago was closed.\n\n{e}");
-            errorWindow.Show();
-            return false;
-        }
+        var action = new ActionSendLocation();
+        action.Init(id);
+        actions.Enqueue(action);
     }
 
-    public bool SendDeath (DeathCause cause)
+    public static void SendDeath ()
     {
-        if (deathLink is null) 
-            return false;
-        deathLink.SendDeathLink(new DeathLink(playerName, cause switch
-        {
-            DeathCause.BlackHole => "Sucked into a Black Hole.",
-            DeathCause.DeathArea => "Fell off.",
-            DeathCause.TimeOut => "Took too long.",
-            DeathCause.Drown => "Drowned.",
-            _ => "Died."
-        }));
-        return true;
+        var action = new ActionSendDeath();
+        actions.Enqueue(action);
     }
 
-    public bool SendZoneUpdate (uint zone)
+    public static void SendZoneUpdate (uint zone)
     {
-        session.DataStorage["CurrentZone"] = zone;
-        return true;
+        var action = new ActionZoneUpdate();
+        action.Init(zone);
+        actions.Enqueue(action);
     }
 }

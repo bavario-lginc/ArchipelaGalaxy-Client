@@ -1,3 +1,4 @@
+using ArchipelaGalaxy.Network;
 using ArchipelaGalaxy.ViewModels;
 using ArchipelaGalaxy.Views;
 using Avalonia;
@@ -10,6 +11,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace ArchipelaGalaxy;
@@ -29,8 +31,8 @@ public partial class App : Application {
     public void ShowError (string error)
     {
         var errorWindow = new ErrorWindow("Exception", error);
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && ApplicationLifetime is not null) {
-            errorWindow.ShowDialog(desktop.MainWindow!);
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && ApplicationLifetime is not null && desktop.MainWindow is not null) {
+            errorWindow.ShowDialog(desktop.MainWindow);
         }
         else
         {
@@ -70,9 +72,10 @@ public partial class App : Application {
     {
         desktop.MainWindow = new MainWindow();
         desktop.MainWindow.Show();
+        _ = NetworkHelper.GameClient!.Start();
     }
 
-    public override void OnFrameworkInitializationCompleted() {
+    public async override void OnFrameworkInitializationCompleted() {
         Avalonia.Threading.Dispatcher.UIThread.UnhandledException += (_, e) => {
             e.Handled = true;
             ShowError(e.Exception.ToString());
@@ -86,8 +89,17 @@ public partial class App : Application {
         };
         
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) {
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
             Config.Init();
             DolphinHelper.Init();
+            GameClient gameClient = new GameClient(1);
+            if (gameClient.receiver.listener.server is null)
+            {
+                var error = new ErrorWindow("Network error", "Unable to start network.\nMake sure you are connected.");
+                error.Show();
+                return;
+            }
+            
             if (!Builder.IsGeneratedMod())
             {
                 if (DolphinHelper.DolphinToolPath is null)
@@ -104,10 +116,9 @@ public partial class App : Application {
                 OpenMainWindow(desktop);
             }
 
-            GameClient gameClient = new GameClient(1234, 1);
-            desktop.MainWindow.Closed += (_, e) =>
+            desktop.MainWindow!.Closed += (_, e) =>
             {
-                GameClient.sInstance.Close();
+                NetworkHelper.GameClient!.Close();
             };
         }
         

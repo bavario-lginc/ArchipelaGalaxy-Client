@@ -62,6 +62,7 @@ class Patch
 
     public static Patch? sInstance;
     public Config? Options;
+    public string Name;
     
     public class LocationMapping
     {

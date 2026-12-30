@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text.Json;
@@ -16,6 +17,14 @@ class Config
         public string? DolphinToolPath;
         [JsonPropertyName("IsFlatpak")]
         public bool? IsFlatpak;
+        
+        public class GeneratedMod
+        {
+            public required string Addr;
+            public required ushort Port;
+        }
+        [JsonPropertyName("GeneratedMods")]
+        public List<GeneratedMod>? GeneratedMods;
     }
     public static ConfigData? data;
 

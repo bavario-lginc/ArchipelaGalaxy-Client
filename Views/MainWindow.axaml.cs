@@ -10,7 +10,8 @@ using System.IO;
 using System.IO.Compression;
 using Microsoft.VisualBasic;
 using Hack.io.Utility;
-using static GameClient.Sender;
+using ArchipelaGalaxy.Network;
+using Avalonia.Media;
 
 namespace ArchipelaGalaxy.Views
 {
@@ -81,6 +82,10 @@ namespace ArchipelaGalaxy.Views
             DolphinConnectBtn.IsVisible = true;
             DolphinConnectText.IsVisible = false;
             DolphinConnectedText.IsVisible = true;
+
+            Step1Title.Foreground = new SolidColorBrush(Colors.White);
+            Step1Title.Text = "1. Connect to the Game";
+            Step1Check.IsVisible = true;
         }
 
         public void DisconnectDolphin()
@@ -89,6 +94,10 @@ namespace ArchipelaGalaxy.Views
             DolphinConnectBtn.IsVisible = false;
             DolphinConnectText.IsVisible = true;
             DolphinConnectedText.IsVisible = false;
+
+            Step1Title.Foreground = new SolidColorBrush(Colors.Gray);
+            Step1Title.Text = "1. Connect to the Game...";
+            Step1Check.IsVisible = false;
         }
 
         public void ConnectRiivolution()
@@ -100,6 +109,10 @@ namespace ArchipelaGalaxy.Views
             DolphinNoConnectBtn.IsEnabled = false;
             DolphinNoConnectText.IsVisible = true;
             DolphinConnectText.IsVisible = false;
+
+            Step1Title.Foreground = new SolidColorBrush(Colors.White);
+            Step1Title.Text = "1. Connect to the Game";
+            Step1Check.IsVisible = true;
         }
 
         public void DisconnectRiivolution()
@@ -111,12 +124,35 @@ namespace ArchipelaGalaxy.Views
             DolphinNoConnectBtn.IsEnabled = true;
             DolphinNoConnectText.IsVisible = false;
             DolphinConnectText.IsVisible = true;
+
+            Step1Title.Foreground = new SolidColorBrush(Colors.Gray);
+            Step1Title.Text = "1. Connect to the Game...";
+            Step1Check.IsVisible = false;
         }
 
         public async void ConnectToAP(object? sender, RoutedEventArgs e)
         {
-            var APClient = new ArchipelagoClient(APServer.Text);
-            await APClient.Connect(APSlot.Text, APPassword.Text);
+            if (ArchipelagoClient.sInstance is null)
+            {
+                if (APServer.Text is null || APServer.Text == "")
+                {
+                    var errorWindow = new ErrorWindow("Connect to Archipelago failed", "Please specify a valid address in one of these forms:\n\n- Domain:Port (Example: archipelago.gg:1234)\n- IPAddress:Port (Example: 127.0.0.1:1234)");
+                    await errorWindow.ShowDialog(this);
+                    return;
+                }
+                if (APSlot.Text is null || APSlot.Text == "")
+                {
+                    var errorWindow = new ErrorWindow("Connect to Archipelago failed", "Please specify a slot name.\nThe slot name is the name you setup in your SMG2 .yaml file.");
+                    await errorWindow.ShowDialog(this);
+                    return;
+                }
+
+                var APClient = new ArchipelagoClient(APServer.Text);
+                await APClient.Connect(APSlot.Text, APPassword.Text!);
+                Step2Title.Foreground = new SolidColorBrush(Colors.White);
+                Step2Title.Text = "2. Connect to Archipelago";
+                Step2Check.IsVisible = true;
+            }
         }
     }
 }

@@ -8,6 +8,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Tasks;
 using ArchipelaGalaxy.Helpers;
+using ArchipelaGalaxy.Network;
 using ArchipelaGalaxy.Views;
 using Avalonia.Utilities;
 
@@ -426,13 +427,37 @@ class DolphinHelper
         }
     }
 
+    private static string? GetModPath ()
+    {
+        string addr = GameClient.sInstance!.receiver.listener.addr.ToString();
+        ushort port = (ushort)GameClient.sInstance!.receiver.listener.port;
+        for (int i = 0; i < Config.data!.GeneratedMods!.Count; i++)
+        {
+            var mod = Config.data!.GeneratedMods![i];
+            if (mod.Addr == addr && mod.Port == port)
+            {
+                return Path.Combine(OutputPath, $"Mod_{i}");
+            }
+        }
+        return null;
+    }
+
     public static void LaunchMod ()
     {
         InitDolphinPath();
         if (DolphinPath is null)
             return;
         Process dolphin;
-        List<string> args = ["-e", Path.Combine(OutputPath, "SMG2AP.json"), "-C", "Dolphin.Core.RAMOverrideEnable=False"];
+
+        string? modPath = GetModPath();
+        if (modPath is null)
+        {
+            var errorWindow = new ErrorWindow("Error finding patch", $"There was no patch found that was generated with the following network parameters:\n\n- Local IP: {GameClient.sInstance!.receiver.listener.addr}\n- Port: {GameClient.sInstance!.receiver.listener.port}\n\nPlease click 'Regenerate Mod' to create one with these parameters.");
+            errorWindow.Show();
+            return;
+        }
+
+        List<string> args = ["-e", Path.Combine(modPath, "SMG2AP.json"), "-C", "Dolphin.Core.RAMOverrideEnable=False"];
         if (IsFlatpak)
         {
             dolphin = Process.Start("flatpak", ["run", "--command=dolphin-emu", "org.DolphinEmu.dolphin-emu", .. args]);

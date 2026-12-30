@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using Hack.io.BCSV;
 
 class BcsvPatch
@@ -63,7 +64,8 @@ class BcsvPatch
                 var field = bcsv[hash];
                 if (current.value_str is not null)
                 {
-                    newEntry[field] = current.value_str;
+                    var bytes = Encoding.GetEncoding("Shift-JIS").GetBytes(current.value_str);
+                    newEntry[field] = Encoding.GetEncoding("Shift-JIS").GetString(bytes);
                     continue;
                 }
                 if (current.value_int is not null)
@@ -115,7 +117,8 @@ class BcsvPatch
                 var field = bcsv[hash];
                 if (current.value_str is not null)
                 {
-                    entry[field] = current.value_str;
+                    var bytes = Encoding.GetEncoding("Shift-JIS").GetBytes(current.value_str);
+                    entry[field] = Encoding.GetEncoding("Shift-JIS").GetString(bytes);
                     continue;
                 }
                 if (current.value_int is not null)

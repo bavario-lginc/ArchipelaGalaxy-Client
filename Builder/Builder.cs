@@ -5,18 +5,21 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using ArchipelaGalaxy.Helpers;
+using ArchipelaGalaxy.Network;
+using ArchipelaGalaxy.Views;
+using Hack.io.Utility;
 
 class Builder
 {
     public const string PatchPath = "Patch/";
-    public const string ModOutputFolder = "Output/Mod";
+    public const string ModOutputFolder = "Output";
     public const string ModRootFolderName = "SMG2AP";
     public const string RiivolutionFolderName = "riivolution";
     public static bool IsGeneratedMod ()
     {
-        return Directory.Exists(ModOutputFolder);
+        return (Config.data!.GeneratedMods is not null && Config.data.GeneratedMods.Count > 0);
     }
-    public static bool GenerateModPreset (string? isoPath, string gameidWithRegion)
+    public static bool GenerateModPreset (string toPath, string? isoPath, string gameidWithRegion)
     {
         string jsonString = File.ReadAllText(Path.Combine(PatchPath, gameidWithRegion, "ModPreset.json"));
         var options = new JsonSerializerOptions
@@ -28,10 +31,19 @@ class Builder
         if (preset is null || isoPath is null) 
             return false;
         preset.baseFile = isoPath;
-        preset.riivolution.patches[0].root = Path.GetFullPath(ModOutputFolder);
-        preset.riivolution.patches[0].xml = Path.GetFullPath(Path.Combine(ModOutputFolder, RiivolutionFolderName, gameidWithRegion + ".xml"));
-        File.WriteAllText(Path.Combine(ModOutputFolder, "..", "SMG2AP.json"), JsonSerializer.Serialize(preset, options));
+        preset.riivolution.patches[0].root = Path.GetFullPath(toPath);
+        preset.riivolution.patches[0].xml = Path.GetFullPath(Path.Combine(toPath, RiivolutionFolderName, gameidWithRegion + ".xml"));
+        File.WriteAllText(Path.Combine(toPath, $"{ModRootFolderName}.json"), JsonSerializer.Serialize(preset, options));
         return true;
+    }
+    private static string FindModOutputPath ()
+    {
+        if (Config.data!.GeneratedMods is null)
+        {
+            Config.data!.GeneratedMods = [];
+            Config.Save();
+        }
+        return Path.Combine(ModOutputFolder, $"Mod_{Config.data!.GeneratedMods.Count}", ModRootFolderName);
     }
     public static async Task<bool> GenerateMod (string smg2Path, string? smg1Path, string gameidWithRegion, string outputPath)
     {
@@ -43,12 +55,12 @@ class Builder
             if (!success)
                 return false;
         }
-        string toPath = Path.Combine(ModOutputFolder, ModRootFolderName);
+        string toPath = FindModOutputPath();
         if (Directory.Exists(toPath))
         {
             Directory.Delete(toPath, true);
         }
-        string riivoDest = Path.Combine(ModOutputFolder, RiivolutionFolderName);
+        string riivoDest = Path.Combine(toPath, "..", RiivolutionFolderName);
         if (Directory.Exists(riivoDest))
         {
             Directory.Delete(riivoDest, true);
@@ -146,6 +158,28 @@ class Builder
                     }
                 }
             }
+            Console.WriteLine("Adding Connection.bin...");
+            Directory.CreateDirectory(Path.Combine(toPath, "ArchipelagoData"));
+            StreamUtil.PushEndianBig();
+            using FileStream fs = new(Path.Combine(toPath, "ArchipelagoData", "Connection.bin"), FileMode.Create);
+            byte[] addr = new byte[4];
+            int writtenBytes;
+            GameClient.sInstance!.receiver.listener.addr.TryWriteBytes(addr, out writtenBytes);
+            if (writtenBytes != 4)
+            {
+                var errorWindow = new ErrorWindow("Failed to generate Patch", "Failed to generate Patch:\nIP Address could not be converted into 4 bytes.");
+                return false;
+            }
+            fs.Write(addr);
+            fs.WriteUInt16((ushort)GameClient.sInstance.receiver.listener.port);
+
+            Config.data!.GeneratedMods!.Add(new()
+            {
+                Addr = GameClient.sInstance!.receiver.listener.addr.ToString(),
+                Port = (ushort)GameClient.sInstance.receiver.listener.port
+            });
+            Config.Save();
+            
             Console.WriteLine("Copying Riivolution .xml...");
             Directory.CreateDirectory(riivoDest);
             File.Copy(Path.Combine(PatchPath, gameidWithRegion, gameidWithRegion + ".xml"), Path.Combine(riivoDest, gameidWithRegion + ".xml"));
@@ -155,17 +189,18 @@ class Builder
         }
         finally
         {
+            string modPath = Path.Combine(toPath, "..");
             if (!fullyGenerated)
             {
-                if (Directory.Exists(ModOutputFolder))
+                if (Directory.Exists(modPath))
                 {
-                    Directory.Delete(ModOutputFolder, true);
+                    Directory.Delete(modPath, true);
                 }
             }
             else
             {
-                GenerateModPreset(DolphinHelper.smg2IsoPath, gameidWithRegion);
-                FileHelper.CopyFiles(ModOutputFolder, outputPath);
+                GenerateModPreset(modPath, DolphinHelper.smg2IsoPath, gameidWithRegion);
+                FileHelper.CopyFiles(modPath, outputPath);
             }
         }
     }

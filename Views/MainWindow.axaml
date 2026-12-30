@@ -17,61 +17,69 @@
 
     <Panel>
         <StackPanel Margin="20 0 20 0">
-            <TextBlock 
-                Text="1. Connect to the Game"
-                Foreground="#adadad"
+            <TextBlock
+                Text="1. Connect to the Game..."
+                Foreground="Gray"
                 FontSize="20.0"
-                Margin="0 20 5 20"/>
+                Margin="0 20 5 20"
+                x:Name="Step1Title">
+                <Image
+                    Source="/Assets/Check.png"
+                    Height="15"
+                    Margin="5 0 0 0"
+                    IsVisible="False"
+                    x:Name="Step1Check" />
+            </TextBlock>
             <StackPanel
                 Orientation="Horizontal"
                 Spacing="50"
                 HorizontalAlignment="Center">
                 <Button
-                Margin="0 0 0 0"
-                Width="150"
-                Height="75"
-                Click="OpenDolphin"
-                x:Name="DolphinNoConnectBtn">
-                <Image
-                    Height="50"
-                    HorizontalAlignment="Left"
-                    Source="/Assets/Dolphin_gray.png"
-                    IsVisible="True" />
+                    Margin="0 0 0 0"
+                    Width="150"
+                    Height="75"
+                    Click="OpenDolphin"
+                    x:Name="DolphinNoConnectBtn">
+                    <Image
+                        Height="50"
+                        HorizontalAlignment="Left"
+                        Source="/Assets/Dolphin_gray.png"
+                        IsVisible="True" />
                 </Button>
                 <Button
-                Margin="0 0 0 0"
-                Width="150"
-                Height="75"
-                x:Name="DolphinConnectBtn"
-                IsVisible="False">
-                <Image
-                    Height="50"
-                    HorizontalAlignment="Left"
-                    Source="/Assets/Dolphin.png" />
+                    Margin="0 0 0 0"
+                    Width="150"
+                    Height="75"
+                    x:Name="DolphinConnectBtn"
+                    IsVisible="False">
+                    <Image
+                        Height="50"
+                        HorizontalAlignment="Left"
+                        Source="/Assets/Dolphin.png" />
                 </Button>
                 <Button
-                Classes="NoDisabledLook"
-                Margin="0 0 0 0"
-                Width="150"
-                Height="75"
-                x:Name="RiivoNoConnectBtn"
-                IsHitTestVisible="False"
-                Focusable="False">
-                <Image
-                    Height="50"
-                    HorizontalAlignment="Left"
-                    Source="/Assets/Riivolution_gray.png" />
+                    Classes="NoDisabledLook"
+                    Margin="0 0 0 0"
+                    Width="150"
+                    Height="75"
+                    x:Name="RiivoNoConnectBtn"
+                    IsHitTestVisible="False"
+                    Focusable="False">
+                    <Image
+                        Height="50"
+                        HorizontalAlignment="Left"
+                        Source="/Assets/Riivolution_gray.png" />
                 </Button>
                 <Button
-                Margin="0 0 0 0"
-                Width="150"
-                Height="75"
-                x:Name="RiivoConnectBtn"
-                IsVisible="False">
-                <Image
-                    Height="50"
-                    HorizontalAlignment="Left"
-                    Source="/Assets/Riivolution.png" />
+                    Margin="0 0 0 0"
+                    Width="150"
+                    Height="75"
+                    x:Name="RiivoConnectBtn"
+                    IsVisible="False">
+                    <Image
+                        Height="50"
+                        HorizontalAlignment="Left"
+                        Source="/Assets/Riivolution.png" />
                 </Button>
             </StackPanel>
             <StackPanel
@@ -123,66 +131,74 @@
                     Text="Connected!"
                     IsVisible="False" />
             </StackPanel>
-            <TextBlock 
-                    Text="Initializing..."
-                    x:Name="PortLabel"
-                    Foreground="#adadad"
-                    FontSize="15.0"
-                    Margin="5 10 0 0"
-                    FontStyle="Italic" />
-                <TextBlock 
-                    Text="2. Enter Port, Slot Name and Password"
-                    Foreground="#adadad"
-                    FontSize="20.0"
-                    Margin="5 20 0 10"/>
-                <TextBox 
-                    PlaceholderText="archipelago.gg:12345"
-                    Text="archipelago.gg:"
-                    FontSize="15"
-                    Margin="0 0 0 10"
-                    x:Name="APServer"
-                    />
-                <TextBox 
-                    PlaceholderText="&lt;Slot Name&gt;"
-                    FontSize="15"
-                    x:Name="APSlot"
-                    />
-                <TextBox 
-                    PlaceholderText="&lt;Password&gt;"
-                    FontSize="15"
-                    x:Name="APPassword"
-                    />
-                <StackPanel
-                    Orientation="Horizontal"
-                    Spacing="24">
-                    <Button
-                        Margin="0 30 0 0"
-                        Padding="25 10 25 10"
-                        FontSize="20"
-                        HorizontalAlignment="Left"
-                        Click="ConnectToAP">
-                        Connect
-                    </Button>
-                    <Button
-                        Margin="0 30 0 0"
-                        Padding="25 10 25 10"
-                        FontSize="20"
-                        HorizontalAlignment="Center"
-                        Click="OpenPatch"
-                        FontStyle="Italic">
-                        Open Patch...
-                    </Button>
-                    <Button
-                        Margin="0 30 0 0"
-                        Padding="25 10 25 10"
-                        FontSize="20"
-                        HorizontalAlignment="Left"
-                        FontStyle="Italic"
-                        Click="OpenIsoWindow">
-                        Regenerate Mod
-                    </Button>
-                </StackPanel>
-                
+            <TextBlock
+                Text="Initializing..."
+                x:Name="PortLabel"
+                Foreground="#adadad"
+                FontSize="15.0"
+                Margin="5 10 0 0"
+                FontStyle="Italic" />
+            <TextBlock
+                Text="2. Connect to Archipelago..."
+                Foreground="Gray"
+                FontSize="20.0"
+                Margin="5 20 0 10"
+                x:Name="Step2Title">
+                <Image
+                    Source="/Assets/Check.png"
+                    Height="15"
+                    Margin="5 0 0 0"
+                    IsVisible="False"
+                    x:Name="Step2Check" />
+            </TextBlock>
+            <TextBox
+                PlaceholderText="archipelago.gg:12345"
+                Text="archipelago.gg:"
+                FontSize="15"
+                Margin="0 0 0 10"
+                x:Name="APServer"
+                />
+            <TextBox
+                PlaceholderText="&lt;Slot Name&gt;"
+                FontSize="15"
+                x:Name="APSlot"
+                />
+            <TextBox
+                PlaceholderText="&lt;Password&gt;"
+                FontSize="15"
+                x:Name="APPassword"
+                />
+            <StackPanel
+                Orientation="Horizontal"
+                Spacing="24">
+                <Button
+                    Margin="0 30 0 0"
+                    Padding="25 10 25 10"
+                    FontSize="20"
+                    HorizontalAlignment="Left"
+                    Click="ConnectToAP">
+                    Connect
+                </Button>
+                <Button
+                    Margin="0 30 0 0"
+                    Padding="25 10 25 10"
+                    FontSize="20"
+                    HorizontalAlignment="Center"
+                    Click="OpenPatch"
+                    FontStyle="Italic">
+                    Open Patch...
+                </Button>
+                <Button
+                    Margin="0 30 0 0"
+                    Padding="25 10 25 10"
+                    FontSize="20"
+                    HorizontalAlignment="Left"
+                    FontStyle="Italic"
+                    Click="OpenIsoWindow">
+                    Regenerate Mod
+                </Button>
+            </StackPanel>
+
         </StackPanel>
     </Panel>
 </Window>
