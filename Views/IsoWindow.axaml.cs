@@ -115,8 +115,7 @@ namespace ArchipelaGalaxy.Views {
                 {
                     if (DolphinHelper.smg2IsoPath is null) 
                         InvalidateSMG2();
-                    var errorWindow = new ErrorWindow("Error while parsing SMG2 Game file", "The Game file you provided is either not a valid Super Mario Galaxy 2 Game File, or there was an issue extracting it.\n\nMake sure you are providing Super Mario Galaxy 2 with one of these game ids:\n\t- SB4E (USA)\n\t- SB4P (PAL)\n\t- SB4J (JPN)\n\t- SB4K (KOR)\n\t- SB4W (TWN)");
-                    await errorWindow.ShowDialog(this);
+                    await ErrorWindowHelper.ShowError("Error while parsing SMG2 Game file", "The Game file you provided is either not a valid Super Mario Galaxy 2 Game File, or there was an issue extracting it.\n\nMake sure you are providing Super Mario Galaxy 2 with one of these game ids:\n\t- SB4E (USA)\n\t- SB4P (PAL)\n\t- SB4J (JPN)\n\t- SB4K (KOR)\n\t- SB4W (TWN)", true);
                     return;
                 }
                 await PatchDownloader.GetPatch(DolphinHelper.smg2GameIdWithRegion!);
@@ -144,8 +143,7 @@ namespace ArchipelaGalaxy.Views {
                 {
                     if (DolphinHelper.smg1IsoPath is null) 
                         InvalidateSMG1();
-                    var errorWindow = new ErrorWindow("Invalid SMG1 Game", "The Game you provided is not a valid Super Mario Galaxy Game File.\n\nMake sure you are providing Super Mario Galaxy (1) with one of these game ids:\n\t- RMGE (USA)\n\t- RMGP (PAL)\n\t- RMGJ (JPN)\n\t- RMGK (KOR)");
-                    await errorWindow.ShowDialog(this);
+                    await ErrorWindowHelper.ShowError("Invalid SMG1 Game", "The Game you provided is not a valid Super Mario Galaxy Game File.\n\nMake sure you are providing Super Mario Galaxy (1) with one of these game ids:\n\t- RMGE (USA)\n\t- RMGP (PAL)\n\t- RMGJ (JPN)\n\t- RMGK (KOR)", true);
                     return;
                 }
                 ValidateSMG1(DolphinHelper.GetSMG1RegionPretty() ?? "");
@@ -163,8 +161,7 @@ namespace ArchipelaGalaxy.Views {
                 var path = folder[0].TryGetLocalPath();
                 if (path is null)
                 {
-                    var errorWindow = new ErrorWindow("Invalid Output Path", "The Output Path is invalid. Please pick a different one.");
-                    await errorWindow.ShowDialog(this);
+                    await ErrorWindowHelper.ShowError("Invalid Output Path", "The Output Path is invalid. Please pick a different one.", true);
                     return;
                 }
                 bool success = await Builder.GenerateMod(DolphinHelper.smg2path, DolphinHelper.smg1path, DolphinHelper.smg2GameIdWithRegion, path);

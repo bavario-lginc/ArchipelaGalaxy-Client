@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using ArchipelaGalaxy.Helpers;
 using ArchipelaGalaxy.Views;
 using Archipelago.MultiClient.Net;
 using Archipelago.MultiClient.Net.BounceFeatures.DeathLink;
@@ -37,38 +38,28 @@ public class ActionSendLocation : ArchipelagoAction
     {
         if (id is null)
             return false;
-        try {
-            session.Locations.CompleteLocationChecks([(long)id]);
-            
-            var locData = await session.Locations.ScoutLocationsAsync(HintCreationPolicy.None, [(long)id]);
-            ScoutedItemInfo? scoutedItemInfo;
-            locData.TryGetValue((long)id, out scoutedItemInfo);
-            if (scoutedItemInfo is null)
-            {
-                Console.WriteLine($"Could not scout location for id {id}.");
-                return false;
-            }
-
-            if (Archipelago.Patch.sInstance!.Name != scoutedItemInfo.Player.Name)
-            {
-                NetworkHelper.GameClient!.sender.notifyEntries.Enqueue(new () {
-                    itemName = scoutedItemInfo.ItemName,
-                    userName = scoutedItemInfo.Player.Name,
-                    notifyType = (
-                        Archipelago.Patch.sInstance!.Name == scoutedItemInfo.Player.Name
-                        ? Packets.NotifyItemPacket.NotifyType.Self
-                        : Packets.NotifyItemPacket.NotifyType.Send)
-                });
-            }
-
-            return true;
-        }
-        catch (Exception e)
+        session.Locations.CompleteLocationChecks([(long)id]);
+        
+        var locData = await session.Locations.ScoutLocationsAsync(HintCreationPolicy.None, [(long)id]);
+        ScoutedItemInfo? scoutedItemInfo;
+        locData.TryGetValue((long)id, out scoutedItemInfo);
+        if (scoutedItemInfo is null)
         {
-            var errorWindow = new ErrorWindow("Network Error: Socket Closed", $"While trying to send a location, the Socket connection to Archipelago was closed.\n\n{e}");
-            errorWindow.Show();
+            Console.WriteLine($"Could not scout location for id {id}.");
             return false;
         }
+        if (Archipelago.Patch.sInstance!.Name != scoutedItemInfo.Player.Name)
+        {
+            NetworkHelper.GameClient!.sender.notifyEntries.Enqueue(new () {
+                itemName = scoutedItemInfo.ItemName,
+                userName = scoutedItemInfo.Player.Name,
+                notifyType = (
+                    Archipelago.Patch.sInstance!.Name == scoutedItemInfo.Player.Name
+                    ? Packets.NotifyItemPacket.NotifyType.Self
+                    : Packets.NotifyItemPacket.NotifyType.Send)
+            });
+        }
+        return true;
     }
 }
 

@@ -18,7 +18,7 @@
     <Panel>
         <StackPanel Margin="20 0 20 0">
             <TextBlock
-                Text="1. Connect to the Game..."
+                Text="1. Connect to the Game"
                 Foreground="Gray"
                 FontSize="20.0"
                 Margin="0 20 5 20"
@@ -139,7 +139,7 @@
                 Margin="5 10 0 0"
                 FontStyle="Italic" />
             <TextBlock
-                Text="2. Connect to Archipelago..."
+                Text="2. Connect to Archipelago"
                 Foreground="Gray"
                 FontSize="20.0"
                 Margin="5 20 0 10"

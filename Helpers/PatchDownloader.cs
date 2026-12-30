@@ -3,6 +3,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
 using System.Threading.Tasks;
+using ArchipelaGalaxy.Helpers;
 using ArchipelaGalaxy.Views;
 
 class PatchDownloader
@@ -26,8 +27,7 @@ class PatchDownloader
         }
         catch (Exception e)
         {
-            var errorWindow = new ErrorWindow("Error while downloading Patch data", e.ToString());
-            errorWindow.Show();
+            await ErrorWindowHelper.ShowError("Error while downloading Patch data", e.ToString(), true);
             return false;
         }
     }

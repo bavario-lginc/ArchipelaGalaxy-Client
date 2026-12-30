@@ -9,6 +9,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using ArchipelaGalaxy.Helpers;
 using ArchipelaGalaxy.Network.Packets;
 using ArchipelaGalaxy.Views;
 using Avalonia;
@@ -46,32 +47,43 @@ class GameClient
         public bool SendData (ToGamePacket packet)
         {
             IsEnableToSend = false;
-
-            if (packet.data == null)
+            try
             {
-                Console.WriteLine($"Error while sending packet: Packet of type {packet.type} is uninitialized");
+                if (packet.data == null)
+                {
+                    Console.WriteLine($"Error while sending packet: Packet of type {packet.type} is uninitialized");
+                    return false;
+                }
+                if (gameClient.client is null)
+                {
+                    return false;
+                }
+
+                StreamUtil.PushEndianBig();
+                var strm = gameClient.client.GetStream();
+                strm.WriteUInt32((uint)packet.type);
+                strm.WriteUInt32((uint)packet.data.Length);
+                strm.Write(packet.data, 0, packet.data.Length);
+
+                return true;
+            }
+            catch (Exception e)
+            {
+                _ = ErrorWindowHelper.ShowError("Sending Data to Game failed", $"Sending a packet of type {packet.type} failed with the following message:\n\n{e.Message}");
+                sendFromQueue = false;
                 return false;
             }
-            if (gameClient.client is null)
+            finally
             {
-                return false;
+                IsEnableToSend = true;
             }
-
-            StreamUtil.PushEndianBig();
-            var strm = gameClient.client.GetStream();
-            strm.WriteUInt32((uint)packet.type);
-            strm.WriteUInt32((uint)packet.data.Length);
-            strm.Write(packet.data, 0, packet.data.Length);
-            
-            IsEnableToSend = true;
-            return true;
         }
 
         public void SendPackets ()
         {
             while (true)
             {
-                if (!sendFromQueue || packets.Count == 0)
+                if (!gameClient.client.Connected || !sendFromQueue || packets.Count == 0)
                 {
                     continue;
                 }
@@ -89,7 +101,7 @@ class GameClient
         {
             while (true)
             {
-                if (!sendFromQueue || notifyEntries.Count == 0)
+                if (!gameClient.client.Connected || !sendFromQueue || notifyEntries.Count == 0 || packets.Count > 0)
                 {
                     continue;
                 }
@@ -150,7 +162,7 @@ class GameClient
 
                 listenerThread = new Thread(new ThreadStart(() => Run()));
             }
-            public bool Start ()
+            public async Task<bool> Start ()
             {
                 try
                 {
@@ -161,8 +173,7 @@ class GameClient
                 }
                 catch (Exception e)
                 {
-                    var errorWindow = new ErrorWindow("Error while connecting to Game", e.Message);
-                    errorWindow.Show();
+                    await ErrorWindowHelper.ShowError("Error while connecting to Game", e.Message, true);
                     return false;
                 }
             }
@@ -206,7 +217,9 @@ class GameClient
                     } 
                     catch (Exception e) when (e is SocketException || e is IOException || e is EndOfStreamException)
                     {
-                        Console.WriteLine("Connection closed!");
+                        Console.WriteLine(e);
+                        _ = ErrorWindowHelper.ShowError("Connection with Game closed", "The connection with the game was closed.\nTry reconnecting.");
+                        receiver.gameClient.sender.sendFromQueue = false;
                         MainWindowHelper.DisconnectDolphin();
                         MainWindowHelper.DisconnectRiivolution();
                     }
@@ -220,6 +233,7 @@ class GameClient
             switch (packetType)
             {
                 case FromGamePacket.PacketType.InitVersion:
+                    gameClient.sender.sendFromQueue = false;
                     uint version = BinaryPrimitives.ReadUInt32BigEndian(data);
                     /*if (gameClient.expectedGameVersion < version)
                     {
@@ -239,11 +253,17 @@ class GameClient
                     gameClient.sender.SendData(packet);
                     break;
                 case FromGamePacket.PacketType.Ready:
+                    if (Archipelago.Config.sInstance is null)
+                    {
+                        var patch = await Dispatcher.UIThread.InvokeAsync(Archipelago.Patch.OpenPatch);
+                        if (patch is null) 
+                            return;
+                    }
                     if (
                         size == 5
                         && data[1] == 1   // Config
                         && data[2] == 1   // StarBlock
-                        && data[3] == Archipelago.Config.sInstance!.music_rando
+                        && data[3] == Archipelago.Config.sInstance.music_rando
                         && data[4] == (Archipelago.Config.sInstance.galaxy_shuffle.Length > 0 ? 1 : 0)
                     ) {
                         Console.WriteLine("Init successful!");
@@ -298,7 +318,7 @@ class GameClient
 
     public async Task Start ()
     {
-        receiver.listener.Start();
+        await receiver.listener.Start();
     }
     public void Close ()
     {

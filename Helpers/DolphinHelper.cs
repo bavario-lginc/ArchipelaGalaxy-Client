@@ -421,8 +421,7 @@ class DolphinHelper
         }
         catch (Exception e)
         {
-            var errorWindow = new ErrorWindow("Error while downloading DolphinTool", e.ToString());
-            errorWindow.Show();
+            await ErrorWindowHelper.ShowError("Error while downloading DolphinTool", e.ToString(), true);
             return false;
         }
     }
@@ -452,8 +451,7 @@ class DolphinHelper
         string? modPath = GetModPath();
         if (modPath is null)
         {
-            var errorWindow = new ErrorWindow("Error finding patch", $"There was no patch found that was generated with the following network parameters:\n\n- Local IP: {GameClient.sInstance!.receiver.listener.addr}\n- Port: {GameClient.sInstance!.receiver.listener.port}\n\nPlease click 'Regenerate Mod' to create one with these parameters.");
-            errorWindow.Show();
+            _ = ErrorWindowHelper.ShowError("Error finding patch", $"There was no patch found that was generated with the following network parameters:\n\n- Local IP: {GameClient.sInstance!.receiver.listener.addr}\n- Port: {GameClient.sInstance!.receiver.listener.port}\n\nPlease click 'Regenerate Mod' to create one with these parameters.");
             return;
         }
 

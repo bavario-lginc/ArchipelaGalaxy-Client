@@ -29,8 +29,7 @@ namespace ArchipelaGalaxy.Views
             }
             else
             {
-                var errorWindow = new ErrorWindow("Invalid DolphinTool executable", "You specified an invalid DolphinTool executable.");
-                await errorWindow.ShowDialog(this);
+                await ErrorWindowHelper.ShowError("Invalid DolphinTool executable", "You specified an invalid DolphinTool executable.", true);
             }
         }
 
@@ -42,8 +41,7 @@ namespace ArchipelaGalaxy.Views
             }
             else
             {
-                var errorWindow = new ErrorWindow("Invalid DolphinTool executable", "Failed to download DolphinTool executable.");
-                await errorWindow.ShowDialog(this);
+                await ErrorWindowHelper.ShowError("Invalid DolphinTool executable", "Failed to download DolphinTool executable.", true);
             }
         }
 
@@ -55,8 +53,7 @@ namespace ArchipelaGalaxy.Views
             }
             else
             {
-                var errorWindow = new ErrorWindow("Cannot find DolphinTool", "Dolphin Emulator is either not running or DolphinTool was not found through it.\nPlease try again or pick another method.");
-                await errorWindow.ShowDialog(this);
+                await ErrorWindowHelper.ShowError("Cannot find DolphinTool", "Dolphin Emulator is either not running or DolphinTool was not found through it.\nPlease try again or pick another method.", true);
             }
         }
     }

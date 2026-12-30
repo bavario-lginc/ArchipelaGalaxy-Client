@@ -43,8 +43,7 @@ class Patch
             }
             else
             {
-                var errorWindow = new ErrorWindow("Invalid .apsmg2 Patch", "You specified an invalid .apsmg2 Patch.");
-                errorWindow.Show();
+                await ErrorWindowHelper.ShowError("Invalid .apsmg2 Patch", "You specified an invalid .apsmg2 Patch.", true);
                 return null;
             }
         }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using ArchipelaGalaxy.Helpers;
 using ArchipelaGalaxy.Views;
 using Archipelago.MultiClient.Net;
 using Archipelago.MultiClient.Net.BounceFeatures.DeathLink;
@@ -41,18 +42,28 @@ class ArchipelagoClient
     {
         while (true)
         {
-            if (actions.Count == 0)
+            if (login is null || actions.Count == 0)
             {
                 continue;
             }
-            var action = actions.Dequeue();
-            if (action is ActionSendDeath death)
+            var action = actions.Peek();
+            try
             {
-                if (deathLink is null) 
-                    continue;
-                death.Init(deathLink, playerName);
+                if (action is ActionSendDeath death)
+                {
+                    if (deathLink is null) 
+                        continue;
+                    death.Init(deathLink, playerName!);
+                }
+                action.Execute(session);
+                actions.Dequeue();
             }
-            action.Execute(session);
+            catch (Exception e)
+            {
+                _ = ErrorWindowHelper.ShowError("Network Error: Socket Closed", $"While trying to send a packet, the Socket connection to Archipelago was closed.\nPlease click \"Connect\" to try again.\n\n{e}");
+                login = null;
+                MainWindowHelper.DisconnectArchipelago();
+            }
         }
     }
 
@@ -88,8 +99,7 @@ class ArchipelagoClient
             {
                 errorMsg += $"\n- {error}";
             }
-            var errorWindow = new ErrorWindow("Failed to connect!", errorMsg);
-            errorWindow.Show();
+            await ErrorWindowHelper.ShowError("Failed to connect!", errorMsg, true);
             return false;
         }
 
@@ -103,6 +113,7 @@ class ArchipelagoClient
         }
 
         this.actionThread.Start();
+        MainWindowHelper.ConnectArchipelago();
         return true;
     }
 

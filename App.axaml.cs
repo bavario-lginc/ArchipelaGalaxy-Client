@@ -1,3 +1,4 @@
+using ArchipelaGalaxy.Helpers;
 using ArchipelaGalaxy.Network;
 using ArchipelaGalaxy.ViewModels;
 using ArchipelaGalaxy.Views;
@@ -26,18 +27,6 @@ public sealed class AppFontCollection : EmbeddedFontCollection {
 public partial class App : Application {
     public override void Initialize() {
         AvaloniaXamlLoader.Load(this);
-    }
-
-    public void ShowError (string error)
-    {
-        var errorWindow = new ErrorWindow("Exception", error);
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop && ApplicationLifetime is not null && desktop.MainWindow is not null) {
-            errorWindow.ShowDialog(desktop.MainWindow);
-        }
-        else
-        {
-            errorWindow.Show();
-        }
     }
 
     private void OpenDolphinToolPrompt (IClassicDesktopStyleApplicationLifetime desktop)
@@ -72,20 +61,24 @@ public partial class App : Application {
     {
         desktop.MainWindow = new MainWindow();
         desktop.MainWindow.Show();
+        desktop.MainWindow!.Closed += (_, e) =>
+        {
+            NetworkHelper.GameClient!.Close();
+        };
         _ = NetworkHelper.GameClient!.Start();
     }
 
     public async override void OnFrameworkInitializationCompleted() {
         Avalonia.Threading.Dispatcher.UIThread.UnhandledException += (_, e) => {
             e.Handled = true;
-            ShowError(e.Exception.ToString());
+            _ = ErrorWindowHelper.ShowError("Exception occured", e.Exception.ToString());
         };
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowError(((Exception)e.ExceptionObject).ToString()));
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = ErrorWindowHelper.ShowError("Exception occured", ((Exception)e.ExceptionObject).ToString()));
         TaskScheduler.UnobservedTaskException += (_, e) =>
         {
             e.SetObserved();
-            Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowError(e.Exception.ToString()));
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = ErrorWindowHelper.ShowError("Exception occured", e.Exception.ToString()));
         };
         
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) {
@@ -94,9 +87,8 @@ public partial class App : Application {
             DolphinHelper.Init();
             GameClient gameClient = new GameClient(1);
             if (gameClient.receiver.listener.server is null)
-            {
-                var error = new ErrorWindow("Network error", "Unable to start network.\nMake sure you are connected.");
-                error.Show();
+            {                
+                await ErrorWindowHelper.ShowError("Network error", "Unable to start network.\nMake sure you are connected.", true);
                 return;
             }
             
@@ -115,11 +107,6 @@ public partial class App : Application {
             {
                 OpenMainWindow(desktop);
             }
-
-            desktop.MainWindow!.Closed += (_, e) =>
-            {
-                NetworkHelper.GameClient!.Close();
-            };
         }
         
         base.OnFrameworkInitializationCompleted();

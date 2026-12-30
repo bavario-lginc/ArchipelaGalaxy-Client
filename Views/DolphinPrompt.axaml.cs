@@ -30,8 +30,7 @@ namespace ArchipelaGalaxy.Views
             }
             else
             {
-                var errorWindow = new ErrorWindow("Invalid Dolphin executable", "You specified an invalid Dolphin executable.");
-                await errorWindow.ShowDialog(this);
+                await ErrorWindowHelper.ShowError("Invalid Dolphin executable", "You specified an invalid Dolphin executable.", true);
             }
         }
 
@@ -43,8 +42,7 @@ namespace ArchipelaGalaxy.Views
             }
             else
             {
-                var errorWindow = new ErrorWindow("Cannot find Dolphin", "Dolphin Emulator is either not running or Dolphin was not found through it.\nPlease try again or pick another method.");
-                await errorWindow.ShowDialog(this);
+                await ErrorWindowHelper.ShowError("Cannot find Dolphin", "Dolphin Emulator is either not running or Dolphin was not found through it.\nPlease try again or pick another method.", true);
             }
         }
     }

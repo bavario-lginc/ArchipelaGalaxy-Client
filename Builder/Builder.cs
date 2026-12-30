@@ -167,7 +167,7 @@ class Builder
             GameClient.sInstance!.receiver.listener.addr.TryWriteBytes(addr, out writtenBytes);
             if (writtenBytes != 4)
             {
-                var errorWindow = new ErrorWindow("Failed to generate Patch", "Failed to generate Patch:\nIP Address could not be converted into 4 bytes.");
+                await ErrorWindowHelper.ShowError("Failed to generate Patch", "Failed to generate Patch:\nIP Address could not be converted into 4 bytes.", true);
                 return false;
             }
             fs.Write(addr);

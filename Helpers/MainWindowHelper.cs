@@ -1,8 +1,11 @@
 using System;
+using System.Threading.Tasks;
 using ArchipelaGalaxy.Views;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
+
+namespace ArchipelaGalaxy.Helpers;
 
 class MainWindowHelper
 {
@@ -26,7 +29,14 @@ class MainWindowHelper
         {
             if (desktop.MainWindow is MainWindow main)
             {
-                Dispatcher.UIThread.Invoke(main.ConnectDolphin);
+                try
+                {
+                    Dispatcher.UIThread.Invoke(main.ConnectDolphin);
+                }
+                catch (TaskCanceledException)
+                {
+                    
+                }
             }
         }
     }
@@ -37,7 +47,13 @@ class MainWindowHelper
         {
             if (desktop.MainWindow is MainWindow main)
             {
-                Dispatcher.UIThread.Invoke(main.DisconnectDolphin);
+                try {
+                    Dispatcher.UIThread.Invoke(main.DisconnectDolphin);
+                }
+                catch (TaskCanceledException)
+                {
+                    
+                }
             }
         }
     }
@@ -48,7 +64,13 @@ class MainWindowHelper
         {
             if (desktop.MainWindow is MainWindow main)
             {
-                Dispatcher.UIThread.Invoke(main.ConnectRiivolution);
+                try {
+                    Dispatcher.UIThread.Invoke(main.ConnectRiivolution);
+                }
+                catch (TaskCanceledException)
+                {
+                    
+                }
             }
         }
     }
@@ -59,7 +81,47 @@ class MainWindowHelper
         {
             if (desktop.MainWindow is MainWindow main)
             {
-                Dispatcher.UIThread.Invoke(main.DisconnectRiivolution);
+                try {
+                    Dispatcher.UIThread.Invoke(main.DisconnectRiivolution);
+                }
+                catch (TaskCanceledException)
+                {
+                    
+                }
+            }
+        }
+    }
+
+    public static void ConnectArchipelago ()
+    {
+        if (Application.Current!.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            if (desktop.MainWindow is MainWindow main)
+            {
+                try {
+                    Dispatcher.UIThread.Invoke(main.ConnectArchipelago);
+                }
+                catch (TaskCanceledException)
+                {
+                    
+                }
+            }
+        }
+    }
+
+    public static void DisconnectArchipelago ()
+    {
+        if (Application.Current!.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            if (desktop.MainWindow is MainWindow main)
+            {
+                try {
+                    Dispatcher.UIThread.Invoke(main.DisconnectArchipelago);
+                }
+                catch (TaskCanceledException)
+                {
+                    
+                }
             }
         }
     }

@@ -130,28 +130,34 @@ namespace ArchipelaGalaxy.Views
             Step1Check.IsVisible = false;
         }
 
+        public void ConnectArchipelago ()
+        {
+            Step2Title.Foreground = new SolidColorBrush(Colors.White);
+            Step2Check.IsVisible = true;
+        }
+
+        public void DisconnectArchipelago ()
+        {
+            Step2Title.Foreground = new SolidColorBrush(Colors.Gray);
+            Step2Check.IsVisible = false;
+        }
+
         public async void ConnectToAP(object? sender, RoutedEventArgs e)
         {
-            if (ArchipelagoClient.sInstance is null)
+            if (ArchipelagoClient.sInstance is null || ArchipelagoClient.sInstance.login is null)
             {
                 if (APServer.Text is null || APServer.Text == "")
                 {
-                    var errorWindow = new ErrorWindow("Connect to Archipelago failed", "Please specify a valid address in one of these forms:\n\n- Domain:Port (Example: archipelago.gg:1234)\n- IPAddress:Port (Example: 127.0.0.1:1234)");
-                    await errorWindow.ShowDialog(this);
+                    await ErrorWindowHelper.ShowError("Connect to Archipelago failed", "Please specify a valid address in one of these forms:\n\n- Domain:Port (Example: archipelago.gg:1234)\n- IPAddress:Port (Example: 127.0.0.1:1234)", true);
                     return;
                 }
                 if (APSlot.Text is null || APSlot.Text == "")
                 {
-                    var errorWindow = new ErrorWindow("Connect to Archipelago failed", "Please specify a slot name.\nThe slot name is the name you setup in your SMG2 .yaml file.");
-                    await errorWindow.ShowDialog(this);
+                    await ErrorWindowHelper.ShowError("Connect to Archipelago failed", "Please specify a slot name.\nThe slot name is the name you setup in your SMG2 .yaml file.", true);
                     return;
                 }
-
                 var APClient = new ArchipelagoClient(APServer.Text);
                 await APClient.Connect(APSlot.Text, APPassword.Text!);
-                Step2Title.Foreground = new SolidColorBrush(Colors.White);
-                Step2Title.Text = "2. Connect to Archipelago";
-                Step2Check.IsVisible = true;
             }
         }
     }
