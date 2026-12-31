@@ -9,8 +9,8 @@ class GameConverter
         "Yoshi Star Galaxy",
         "Spin-Dig Galaxy",
         "Fluffy Bluff Galaxy",
-        "Rightside Down Galaxy",
         "Flip Swap Galaxy",
+        "Rightside Down Galaxy",
         "Bowser Jr.'s Fiery Flotilla",
 
         "Puzzle Plank Galaxy",
@@ -33,8 +33,8 @@ class GameConverter
         "Flipsville Galaxy",
         "Starshine Beach Galaxy",
         "Chompworks Galaxy",
-        "Honeyhop Galaxy",
         "Sweet Mystery Galaxy",
+        "Honeyhop Galaxy",
         "Bowser's Gravity Gauntlet",
 
         "Space Storm Galaxy",
